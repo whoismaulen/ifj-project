@@ -1,7 +1,7 @@
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
 #include "common.h"
 
@@ -64,29 +64,45 @@ int lexer(TokenList *list, const char *input) {
       if (isspace(input[i])) {
         i++;
       } else if (input[i] == '+') {
-          add_token(list, TOKEN_PLUS, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_PLUS, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == '-') {
-          add_token(list, TOKEN_MINUS, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_MINUS, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == '*') {
-          add_token(list, TOKEN_MULTIPLY, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_MULTIPLY, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == '/') {
-          add_token(list, TOKEN_DIVIDE, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_DIVIDE, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == '=') {
-          add_token(list, TOKEN_ASSIGN, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_ASSIGN, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == ')') {
-          add_token(list, TOKEN_RNDBRKT_R, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_RNDBRKT_R, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == '(') {
-          add_token(list, TOKEN_RNDBRKT_L, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_RNDBRKT_L, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == ':') {
-          add_token(list, TOKEN_COLON, input + i, 1);
-          i++;
+        if (!add_token(list, TOKEN_COLON, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (isalpha(input[i])) {
         state = STATE_WORD;
       } else if (isdigit(input[i])) {
@@ -101,8 +117,7 @@ int lexer(TokenList *list, const char *input) {
       int tmp_idx = i;
       int dot_found = 0;
 
-      while (isdigit(input[i]) ||
-             (input[i] == '.' && !dot_found)) {
+      while (isdigit(input[i]) || (input[i] == '.' && !dot_found)) {
         if (input[i] == '.') {
           if (isdigit(input[i + 1])) {
             dot_found = 1;
@@ -130,8 +145,7 @@ int lexer(TokenList *list, const char *input) {
     case STATE_WORD: {
       int tmp_idx = i;
 
-      while (isalpha(input[i]) ||
-             isdigit(input[i]) || input[i] == '_') {
+      while (isalpha(input[i]) || isdigit(input[i]) || input[i] == '_') {
         i++;
       }
 
