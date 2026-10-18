@@ -22,11 +22,7 @@ typedef enum {
   TOKEN_COLON
 } TokenType;
 
-typedef enum {
-  STATE_START,
-  STATE_NUMBER,
-  STATE_WORD
-} MachineState;
+typedef enum { STATE_START, STATE_NUMBER, STATE_WORD } MachineState;
 
 typedef struct {
   TokenType type;
@@ -40,6 +36,7 @@ typedef struct {
 } TokenList;
 
 int lexer(TokenList *list, const char *input);
+void print_list(const TokenList *list);
 void free_memory(TokenList *list);
 
 /* parser */
@@ -110,5 +107,8 @@ typedef struct {
   size_t count;
   size_t capacity;
 } OutputAST;
+
+int parser(TokenList *tokens, OutputAST *ast);
+void free_ast(OutputAST *ast);
 
 #endif
