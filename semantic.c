@@ -1,0 +1,193 @@
+#include <stdbool.h>
+#include <stdio.h>
+
+#include "semantic.h"
+#include "symtable.h"
+#include "common.h"
+
+/*typedef enum {
+    TYPE_INT,
+    TYPE_DOUBLE,
+    TYPE_STRING,
+    TYPE_UNIT
+} DataType; //выпадающий список 0,1,2,3,
+
+/* Проверка:
+ * можно ли положить в в e
+ *     variable = expression
+ * 0 -> OK
+ * 6 -> ошибка типов
+ * 7 -> попытка изменить val
+ */
+int check_assignment(DataType variable_type,DataType expression_type,bool is_val)
+{
+    //val нельзя изменять 
+    if (is_val) {
+        return 7; //ошибка
+    }
+    //одинаковые типы
+    if (variable_type == expression_type){
+        return 0;
+    }
+    //единственное неявное преобразование
+    if (variable_type == TYPE_DOUBLE && expression_type == TYPE_INT)
+        {
+        return 0;
+    }
+    //остальные комбинации запрещены
+    return 6;
+}
+
+/*Проверка бинарного выражения:
+ *     left OP right
+ * Например:
+ *     1 + 2
+ *     1 + 2.5
+ *     "abc" + "def"
+ * 0 -> OK
+ * 6 -> ошибка типов
+ */
+int check_binary(DataType left,TokenType op ,DataType right,DataType *result)
+{
+    if (op != TOKEN_PLUS && op != TOKEN_MINUS && op != TOKEN_MULTIPLY && op != TOKEN_DIVIDE) {
+        return 6;
+    }
+    //String + String
+    if (op == TOKEN_PLUS && left == TYPE_STRING && right == TYPE_STRING)
+        {
+        *result = TYPE_STRING;
+        return 0;
+    }
+
+    /*Если одна сторона String,
+     * но это не String + String,
+     * операция запрещена*/
+    if (left == TYPE_STRING || right == TYPE_STRING)
+    {
+        return 6;
+    }
+    //Числовая операция.
+    if ((left == TYPE_INT || left == TYPE_DOUBLE) &&
+         (right == TYPE_INT || right == TYPE_DOUBLE))
+        {
+        /*Если хотя бы один операнд Double,
+         * результат Double*/
+        if (left == TYPE_DOUBLE ||
+            right == TYPE_DOUBLE) 
+        {
+            *result = TYPE_DOUBLE;
+        }
+        else {
+            *result = TYPE_INT;
+        }
+        return 0;
+    }
+    return 6;
+}
+static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *out_type){
+    if(node == NULL)
+    {
+        return 99;
+    }
+    if (node->type == VALUE_INT_LITERAL){
+        *out_type = TYPE_INT;
+        return 0;
+    }
+    if (node->type == VALUE_DOUBLE_LITERAL){
+        *out_type = TYPE_DOUBLE;
+        return 0;
+    }
+    if (node->type == VALUE_IDENTIFIER){
+        const Symbol *sym = symtable_find(table, node->data);
+        if (sym == NULL) 
+        {
+            return 3;
+        }
+         // Ошибка: переменная не существует
+        *out_type = sym->type;
+        return 0;
+    }
+    if (node->type == VALUE_MATH){
+        DataType left_type, right_type;
+        int err = evaluate_ast(node->left, table, &left_type);
+        if (err != 0){
+            return err;
+        }
+        err = evaluate_ast(node->right, table, &right_type);
+        if (err != 0){
+            return err;
+        }
+        // Передаем токен оператора в твою проверку
+        if (check_binary(left_type, node->operator, right_type, out_type) != 0){
+            return 6; 
+        }
+        return 0;
+    }
+    return 99; 
+}
+
+ int semantic_analyze(const OutputAST *ast) {
+    if (ast == NULL) return 0;
+
+    SymTable *table = symtable_new();
+
+    for (size_t i = 0; i < ast->count; i++){
+        Statement stmt = ast->statements[i];
+
+        if (stmt.type == STATEMENT_VAR_DECLARATION){
+            DataType expr_type;
+            int err = evaluate_ast(stmt.structur.variable_declaration.value, table, &expr_type);
+            if (err != 0) { 
+                symtable_free(table); return err; 
+            }
+            DataType var_type = expr_type; 
+            if (stmt.structur.variable_declaration.declared_type == DECL_TYPE_INT) {
+                var_type = TYPE_INT;
+            } else if (stmt.structur.variable_declaration.declared_type == DECL_TYPE_DOUBLE) {
+                var_type = TYPE_DOUBLE;
+            }
+
+            if (check_assignment(var_type, expr_type, false) != 0) { 
+                symtable_free(table); 
+                return 6; 
+            }
+
+            Symbol new_sym = {var_type, true}; 
+            if (!symtable_insert(table, stmt.structur.variable_declaration.name, new_sym)) {
+                symtable_free(table); 
+                return 4; 
+            }
+        } 
+        
+        else if (stmt.type == STATEMENT_ASSIGNMENT) {
+            DataType expr_type;
+            int err = evaluate_ast(stmt.structur.assign.value, table, &expr_type);
+            if (err != 0) { 
+                symtable_free(table); 
+                return err; 
+            }
+
+            const Symbol *sym = symtable_find(table, stmt.structur.assign.name);
+            if (sym == NULL) { 
+                symtable_free(table); 
+                return 3; 
+            }
+
+            err = check_assignment(sym->type, expr_type, !sym->is_mutable);
+            if (err != 0){ 
+                symtable_free(table); return err; 
+            }
+        } 
+        
+        else if (stmt.type == STATEMENT_PRINT) {
+            DataType dummy_type;
+            int err = evaluate_ast(stmt.structur.print.value, table, &dummy_type);
+            if (err != 0) { 
+                symtable_free(table); 
+                return err; 
+            }
+        }
+    }
+    symtable_free(table);
+    return 0;
+}
