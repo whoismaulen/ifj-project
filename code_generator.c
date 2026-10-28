@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: code_generator.c
+    Popis: Generátor kódu pro IFJ26
+    Autor: Maulen Nurmukhan (xnurmum00)
+*/
+
 #include <stdio.h>
 #include "common.h"
 
