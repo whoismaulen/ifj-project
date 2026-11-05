@@ -46,6 +46,8 @@ void generate_expression(AstValue *value) {
                 case TOKEN_DIVIDE:
                     printf("DIVS\n");
                     break;
+                default: 
+                    break;
             }
             break;
     }

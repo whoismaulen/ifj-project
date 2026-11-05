@@ -1,5 +1,7 @@
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "semantic.h"
 #include "symtable.h"
@@ -12,7 +14,7 @@
     TYPE_UNIT
 } DataType; //выпадающий список 0,1,2,3,
 
-/* Проверка:
+ * Проверка:
  * можно ли положить в в e
  *     variable = expression
  * 0 -> OK
@@ -98,7 +100,7 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
         return 0;
     }
     if (node->type == VALUE_IDENTIFIER){
-        const Symbol *sym = symtable_find(table, node->data);
+        SymbolData *sym = symtable_lookup_recursive((SymTable*)symtable, node->data);
         if (sym == NULL) 
         {
             return 3;
@@ -109,11 +111,11 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
     }
     if (node->type == VALUE_MATH){
         DataType left_type, right_type;
-        int err = evaluate_ast(node->left, table, &left_type);
+        int err = evaluate_ast(node->left, symtable, &left_type);
         if (err != 0){
             return err;
         }
-        err = evaluate_ast(node->right, table, &right_type);
+        err = evaluate_ast(node->right, symtable, &right_type);
         if (err != 0){
             return err;
         }
@@ -129,7 +131,7 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
  int semantic_analyze(const OutputAST *ast) {
     if (ast == NULL) return 0;
 
-    SymTable *table = symtable_new();
+    SymTable *table = symtable_init(NULL);
 
     for (size_t i = 0; i < ast->count; i++){
         Statement stmt = ast->statements[i];
@@ -152,8 +154,14 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
                 return 6; 
             }
 
-            Symbol new_sym = {var_type, true}; 
+            SymbolData *new_sym = malloc(sizeof(SymbolData));
+            new_sym->name = strdup(stmt.structur.variable_declaration.name);
+            new_sym->type = var_type;
+            new_sym->is_function = false;
+
             if (!symtable_insert(table, stmt.structur.variable_declaration.name, new_sym)) {
+                free(new_sym->name);
+                free(new_sym);
                 symtable_free(table); 
                 return 4; 
             }
@@ -167,17 +175,17 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
                 return err; 
             }
 
-            const Symbol *sym = symtable_find(table, stmt.structur.assign.name);
+            SymbolData *sym = symtable_lookup_recursive(table, stmt.structur.assign.name);
             if (sym == NULL) { 
                 symtable_free(table); 
                 return 3; 
             }
 
-            err = check_assignment(sym->type, expr_type, !sym->is_mutable);
+            err = check_assignment(sym->type, expr_type, false);
             if (err != 0){ 
                 symtable_free(table); return err; 
             }
-        } 
+        }
         
         else if (stmt.type == STATEMENT_PRINT) {
             DataType dummy_type;

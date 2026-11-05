@@ -110,5 +110,6 @@ typedef struct {
 
 int parser(TokenList *tokens, OutputAST *ast);
 void free_ast(OutputAST *ast);
+void generate_code(OutputAST *ast);
 
 #endif
