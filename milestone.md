@@ -24,7 +24,7 @@ Roughly the whole basic task. To add support of:
 
 - Calling functions including all built-in ones (print, readLine, readInt, readDouble, toStr, toInt, strLength, subStr, orb, chr)
 
-- Boolean expressions with <, <==, >, ==>, ==, !=
+- Boolean expressions with <, <=, >, >=, ==, !=
 
 - If else
 
