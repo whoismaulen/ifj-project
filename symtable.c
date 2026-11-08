@@ -28,6 +28,17 @@ SymTable *symtable_init(SymTable *parent) {
     return table;
 }
 
+static char *cpy_string(const char *s) {
+    size_t size = strlen(s) + 1;
+    char *copy = malloc(size);
+
+    if (copy != NULL) {
+        memcpy(copy, s, size);
+    }
+
+    return copy;
+}
+
 // Recursive helper function to free BST nodes
 static void bst_free_recursive(BstNode *node) {
     if (node == NULL) return;
@@ -82,7 +93,7 @@ static BstNode *bst_insert_recursive(BstNode *node, const char *key, SymbolData 
             return NULL;
         }
         
-        new_node->key = strdup(key);
+        new_node->key = cpy_string(key);
         if (new_node->key == NULL) {
             free(new_node);
             *success = false;
