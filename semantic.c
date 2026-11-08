@@ -21,6 +21,19 @@
  * 6 -> ошибка типов
  * 7 -> попытка изменить val
  */
+
+static char *cpy_string(const char *s) {
+    size_t size = strlen(s) + 1;
+    char *copy = malloc(size);
+
+    if (copy != NULL) {
+        memcpy(copy, s, size);
+    }
+
+    return copy;
+}
+
+
 int check_assignment(DataType variable_type,DataType expression_type,bool is_val)
 {
     //val нельзя изменять 
@@ -155,7 +168,7 @@ static int evaluate_ast(const AstValue *node,const SymTable *symtable,DataType *
             }
 
             SymbolData *new_sym = malloc(sizeof(SymbolData));
-            new_sym->name = strdup(stmt.structur.variable_declaration.name);
+            new_sym->name = cpy_string(stmt.structur.variable_declaration.name);
             new_sym->type = var_type;
             new_sym->is_function = false;
 
