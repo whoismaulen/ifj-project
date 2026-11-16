@@ -83,10 +83,12 @@ typedef enum {
   VALUE_UNIT_LITERAL,
   VALUE_IDENTIFIER,
   VALUE_MATH,
-  VALUE_LOGIC
+  VALUE_LOGIC,
+  VALUE_FUNCTION_CALL
 } ValueType;
 
 typedef struct AstValue AstValue;
+typedef struct FunctionCall FunctionCall;
 
 struct AstValue {
   ValueType type;
@@ -98,6 +100,9 @@ struct AstValue {
   TokenType operator;
   AstValue *left;
   AstValue *right;
+
+  // Used when value is a function call
+  FunctionCall *function_call;
 };
 
 // Statements
@@ -180,10 +185,10 @@ typedef struct {
   size_t capacity;
 } ArgumentList;
 
-typedef struct {
+struct FunctionCall {
   char *name;
   ArgumentList arguments;
-} FunctionCall;
+};
 
 typedef struct {
   AstValue *value;
