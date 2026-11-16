@@ -79,9 +79,9 @@ int lexer(TokenList *list, const char *input) {
       // Switching states for specific input
       if (isalpha(input[i])) {
         state = STATE_WORD;
-      } else if (isdigit(input[i])) {
+      } else if (isdigit(input[i]) || (input[i] == '.' && isdigit(input[i + 1]))) {
         state = STATE_NUMBER;
-      } else if (input[i] == '"') {
+      } else if (input[i] == '"' || (input[i] == '\'' && input[i + 1] == '\'' && input[i + 2] == '\'')) {
         state = STATE_STRING_LITERAL;
       } else {
         state = STATE_OTHER_SYMBOLS;
@@ -92,28 +92,75 @@ int lexer(TokenList *list, const char *input) {
     case STATE_NUMBER: {
       int tmp_idx = i;
       int dot_found = 0;
+      int exponent_found = 0;
 
-      while (isdigit(input[i]) || (input[i] == '.' && !dot_found)) {
+      if (input[i] == '.') {
+        dot_found = 1;
+        i++;
+
+        if (!isdigit(input[i])) {
+          return 1;
+        }
+        while (isdigit(input[i])) {
+          i++;
+        }
+      } else {
+        
+        while (isdigit(input[i]) || input[i] == '_') {
+          if (input[i] == '_' &&
+              (!isdigit(input[i - 1]) ||
+              !isdigit(input[i + 1]))) {
+            return 1;
+          }
+          i++;
+        }
+
         if (input[i] == '.') {
-          if (isdigit(input[i + 1])) {
-            dot_found = 1;
-          } else {
-            break;
+          dot_found = 1;
+          i++;
+
+          if (!isdigit(input[i])) {
+            return 1;
+          }
+          while (isdigit(input[i])) {
+            i++;
           }
         }
+      }
+
+      if (input[i] == 'e' || input[i] == 'E') {
+        exponent_found = 1;
+        i++;
+
+        if (input[i] == '+' || input[i] == '-') {
+          i++;
+        }
+
+        if (!isdigit(input[i])) {
+          return 1;
+        }
+        while (isdigit(input[i])) {
+          i++;
+        }
+      }
+
+
+      if (exponent_found && (input[i] == 'd' || input[i] == 'D')) {
         i++;
       }
 
-      if (dot_found) {
-        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
-          return 1;
-        }
-      } else {
-        if (!add_token(list, TOKEN_INT_LIT, input + tmp_idx, i - tmp_idx)) {
+      if (dot_found || exponent_found)
+      {
+        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, (i - tmp_idx))) {
           return 1;
         }
       }
-
+      else {
+        if (!add_token(list, TOKEN_INT_LIT, input + tmp_idx, (i - tmp_idx))) {
+          return 1;
+        }
+      }
+      
       state = STATE_START;
       break;
     }
@@ -200,21 +247,80 @@ int lexer(TokenList *list, const char *input) {
     }
 
     case STATE_STRING_LITERAL: {
-      // i++ to make i point to the first character of a string
-      i++;
-      int tmp_idx = i;
+      if (input[i] == '\'' && input[i + 1] == '\'' && input[i + 2] == '\'')
+      {
+        i = i + 3;
+        int tmp_idx = i;
+        int newline_count = 0;
 
-      while (input[i] != '"') {
-        i++;
-      }
+        while (!(input[i] == '\'' && input[i + 1] == '\'' && input[i + 2] == '\'')) {
+          if (input[i] == '\n')
+          {
+            newline_count++;
+          } 
+          else if (input[i] == '\0')
+          {
+            return 1;
+          }
+          i++;
+        }
 
-      if (!add_token(list, TOKEN_STRING_LIT, input + tmp_idx, (i - tmp_idx))) {
+        size_t source_length = (size_t)(i - tmp_idx);
+        size_t output_length = source_length + newline_count;
+        char *literal = malloc(output_length + 1);
+        if (literal == NULL) {
           return 1;
-      }
+        }
 
-      // i++ to again skip a quotation mark
-      i++;
-      state = STATE_START;
+
+        size_t out = 0;
+        for (int j = tmp_idx; j < i; j++) {
+          if (input[j] == '\n') {
+            literal[out] = '\\';
+            out++;
+            literal[out] = 'n';
+            out++;
+          } else {
+            literal[out] = input[j];
+            out++;
+          }
+        }
+
+        literal[out] = '\0';
+
+        if (!add_token(list, TOKEN_STRING_LIT, literal, out)) {
+          free(literal);
+          return 1;
+        }
+        free(literal);
+
+        i = i + 3;
+
+        state = STATE_START;
+      }
+      else if (input[i] == '"') {
+        i++;
+        int tmp_idx = i;
+
+        while (input[i] != '"') {
+          if (input[i] == '\n' || input[i] == '\0')
+          {
+            return 1;
+          }
+          i++;
+        }
+
+        if (!add_token(list, TOKEN_STRING_LIT, input + tmp_idx, (i - tmp_idx))) {
+            return 1;
+        }
+
+        // i++ to again skip a quotation mark
+        i++;
+        state = STATE_START;
+      }
+      else {
+        return 1;
+      }
       break;
     }
 
@@ -302,29 +408,37 @@ int lexer(TokenList *list, const char *input) {
       // Skipping spaces, offset change is detected below
       } else if (input[i] == ' ') {
         i++;
-      } 
-      else if (input[i] == '\n') {
+      } else if (input[i] == '\n') {
         if (!add_token(list, TOKEN_NEWLINE, input + i, 1)) {
           return 1;
         }
         i++;
+
         // Offset change check is integrated into new line detection
-        int tmp = 0;
-        while (input[i] == '\t') {
-          tmp++;
+        int tabs_count = 0;
+        while (isspace(input[i]) && input[i] != '\n') {
+          if (input[i] == '\t')
+          {
+            tabs_count++;
+          }
           i++;
         }
-        if (tmp < last_line_ws_chars) {
-          if (!add_token(list, TOKEN_OFFSET_DECREASE, NULL, 0)) {
-            return 1;
+
+        //if line is empty then we skip it not writing its offset
+        if (input[i] != '\n' && input[i] != '\0') {
+          if (tabs_count < last_line_ws_chars) {
+            if (!add_token(list, TOKEN_OFFSET_DECREASE, NULL, 0)) {
+              return 1;
+            }
           }
-        }
-        else if (tmp > last_line_ws_chars) {
-          if (!add_token(list, TOKEN_OFFSET_INCREASE, NULL, 0)) {
-            return 1;
+          else if (tabs_count > last_line_ws_chars) {
+            if (!add_token(list, TOKEN_OFFSET_INCREASE, NULL, 0)) {
+              return 1;
+            }
           }
+          last_line_ws_chars = tabs_count;
         }
-        last_line_ws_chars = tmp;
+
       } else {
         return 1;
       }
