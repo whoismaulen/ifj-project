@@ -49,7 +49,7 @@ def factorial(n: Int): Int =\
 &emsp;while i > 1 do\
 &emsp;&emsp;result = result * i\
 &emsp;&emsp;i = i - 1\
-&emsp;return(result)\
+&emsp;return(result)
 
 @main def runFoo(): Unit =\
 &emsp;factorial(5)\
