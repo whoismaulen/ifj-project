@@ -53,7 +53,7 @@ def factorial(n: Int): Int = \
 
 @main def runFoo(): Int =\
 &emsp;val n = readInt()\
-&emsp;var result = 0;
+&emsp;var result = 0\
 &emsp;result = factorial(n)\
 &emsp;print(result)\
 &emsp;print("\n")
