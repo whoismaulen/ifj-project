@@ -43,20 +43,20 @@ Reference program:
 
 import ifj26.*
 
-def factorial(n: Int): Int = \
-&emsp;var result = 1\
+def factorial(n: Int): Int =\
+&emsp;var result: Int = 1\
 &emsp;var i: Int = n\
-&emsp;while i > 1 do \
+&emsp;while i > 1 do\
 &emsp;&emsp;result = result * i\
 &emsp;&emsp;i = i - 1\
-&emsp;return(result)
+&emsp;return(result)\
 
-@main def runFoo(): Int =\
-&emsp;val n = readInt()\
-&emsp;var result = 0\
-&emsp;result = factorial(n)\
-&emsp;print(result)\
+@main def runFoo(): Unit =\
+&emsp;factorial(5)\
+&emsp;print(0)\
 &emsp;print("\n")
+
+
 
 
 
