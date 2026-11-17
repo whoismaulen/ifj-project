@@ -14,7 +14,7 @@ Roughly the whole basic task. To add support of:
 
 - Int negative values
 
-- String variables(meaning both using "" and ''') declarations and assignments with escape characters required by the task. Expressions with + operator between strings
+- String variables(meaning both using "" and """) declarations and assignments with escape characters required by the task. Expressions with + operator between strings
 
 - Unit data type variables declaration
 
