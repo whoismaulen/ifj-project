@@ -395,6 +395,11 @@ int lexer(TokenList *list, const char *input) {
           return 1;
         }
         i++;
+      } else if (input[i] == ';') {
+        if (!add_token(list, TOKEN_SEMICOLON, input + i, 1)) {
+          return 1;
+        }
+        i++;
       } else if (input[i] == ',') {
         if (!add_token(list, TOKEN_COMMA, input + i, 1)) {
           return 1;
