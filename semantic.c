@@ -111,7 +111,6 @@ int semantic_analyze(const StatementsSequence *ast) {
     for (size_t i = 0; i < ast->count; i++) {
         Statement stmt = ast->statements[i];
 
-        // Обновлено под новый common.h: STATEMENT_DECLARATION и .declaration
         if (stmt.type == STATEMENT_DECLARATION) {
             DataType expr_type;
             int err = evaluate_ast(stmt.structur.declaration.value, table, &expr_type);
@@ -143,9 +142,7 @@ int semantic_analyze(const StatementsSequence *ast) {
             new_sym->name = cpy_string(stmt.structur.declaration.name);
             new_sym->type = var_type;
             new_sym->is_function = false;
-            // Когда Дима Р. добавит bool is_val в SymbolData, раскомментируй строку ниже:
-            // new_sym->is_val = (stmt.structur.declaration.is_changeable == UNCHANGEABLE);
-
+          
             if (!symtable_insert(table, stmt.structur.declaration.name, new_sym)) {
                 free(new_sym->name);
                 free(new_sym);
@@ -168,7 +165,6 @@ int semantic_analyze(const StatementsSequence *ast) {
                 return 3; 
             }
 
-            // Когда Дима Р. добавит is_val, замени false на sym->is_val
             err = check_assignment(sym->type, expr_type, false);
             if (err != 0) { 
                 symtable_free(table); 
@@ -176,7 +172,6 @@ int semantic_analyze(const StatementsSequence *ast) {
             }
         }
         
-        // В новом common.h вместо STATEMENT_PRINT теперь вызов функции
         else if (stmt.type == STATEMENT_FUNCTION_CALL) {
             for (size_t j = 0; j < stmt.structur.function_call.arguments.count; j++) {
                 DataType arg_type;
