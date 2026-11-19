@@ -95,40 +95,53 @@ int lexer(TokenList *list, const char *input) {
       int tmp_idx = i;
       int dot_found = 0;
       int exponent_found = 0;
+      int int_length = 0;
 
       if (input[i] == '.') {
         dot_found = 1;
         i++;
 
-        while (isdigit(input[i]) ||
-               (input[i] == '_' && isdigit(input[i + 1]))) {
-          i++;
+        if (!isdigit(input[i])) {
+          return 1;
         }
 
-      } else {
-
-        if (input[i] == '0') {
-          i++;
-          if (isdigit(input[i]) || input[i] == '_') {
+        while (isdigit(input[i]) || input[i] == '_') {
+          if (input[i] == '_' && !isdigit(input[i + 1])) {
             return 1;
           }
-        }
 
-        while (isdigit(input[i]) ||
-               (input[i] == '_' && isdigit(input[i + 1]))) {
           i++;
         }
+      } else {
+        while (isdigit(input[i]) || input[i] == '_') {
+          if (input[i] == '_' && !isdigit(input[i + 1])) {
+            return 1;
+          }
+
+          i++;
+        }
+
+        int_length = i - tmp_idx;
 
         if (input[i] == '.') {
           dot_found = 1;
           i++;
 
-          while (isdigit(input[i]) ||
-                 (input[i] == '_' && isdigit(input[i + 1]))) {
+
+          if (!isdigit(input[i])) {
+            return 1;
+          }
+
+          while (isdigit(input[i]) || input[i] == '_') {
+            if (input[i] == '_' && !isdigit(input[i + 1])) {
+              return 1;
+            }
+
             i++;
           }
         }
       }
+
 
       if (input[i] == 'e' || input[i] == 'E') {
         exponent_found = 1;
@@ -138,26 +151,39 @@ int lexer(TokenList *list, const char *input) {
           i++;
         }
 
-        while (isdigit(input[i]) ||
-               (input[i] == '_' && isdigit(input[i + 1]))) {
+        if (!isdigit(input[i])) {
+          return 1;
+        }
+
+        while (isdigit(input[i]) || input[i] == '_') {
+          if (input[i] == '_' && !isdigit(input[i + 1])) {
+            return 1;
+          }
+
           i++;
         }
       }
 
-      int is_double = 0;
-      if (dot_found == 1 || exponent_found == 1) {
+
+      int is_double;
+      if (dot_found || exponent_found) {
         is_double = 1;
+      } else {
+        is_double = 0;
       }
+
+
 
       if (is_double && (input[i] == 'd' || input[i] == 'D')) {
         i++;
       }
 
-      if (isalpha(input[i]) || input[i] == '_') {
+      if (!is_double && input[tmp_idx] == '0' && int_length > 1) {
         return 1;
       }
 
-      if (is_double == 1) {
+
+      if (is_double) {
         if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
           return 1;
         }
