@@ -36,7 +36,7 @@ int main() {
 
     // Initialize the token list and AST
     TokenList tokens = {0};
-    OutputAST ast = {0};
+    StatementsSequence ast = {0};
 
     // Lexical analysis
     int state = lexer(&tokens, input);
