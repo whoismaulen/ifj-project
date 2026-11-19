@@ -373,7 +373,7 @@ int lexer(TokenList *list, const char *input) {
             return 1;
           }
           i++;
-        } else if (input[i + 1] == '/') { // skips comment text
+        } else if (input[i + 1] == '/') {
           i = i + 2;
           while (input[i] != '\n' && input[i] != '\0') {
             i++;
@@ -382,8 +382,10 @@ int lexer(TokenList *list, const char *input) {
           int levels = 1;
           int newlns_found = 0;
           i = i + 2;
-          while (!(input[i] == '*' && input[i + 1] == '/') ||
-                 input[i] == '\0') {
+          while (!(input[i] == '*' && input[i + 1] == '/')) {
+            if (input[i] == '\0') {
+              return 1;
+            }
             if ((input[i] == '/' && input[i + 1] == '*')) {
               levels++;
             }
@@ -394,6 +396,9 @@ int lexer(TokenList *list, const char *input) {
             i++;
           }
           while (levels != 0 || input[i] == '\0') {
+            if (input[i] == '\0') {
+              return 1;
+            }
             if ((input[i] == '*' && input[i + 1] == '/')) {
               levels--;
             }

@@ -1138,7 +1138,7 @@ bool parse_block(TokensPointer *p, StatementsSequence *block) {
 
 int parser(TokenList *tokens, StatementsSequence *ast) {
   if (tokens == NULL || ast == NULL) {
-    return 1;
+    return 2;
   }
 
   *ast = (StatementsSequence){0};
@@ -1149,16 +1149,15 @@ int parser(TokenList *tokens, StatementsSequence *ast) {
 
   if (!parse_block(&p, ast)) {
     free_ast(ast);
-    return 1;
+    return 2;
   }
 
   while (p.tokens->items[p.pos].type == TOKEN_NEWLINE) {
     p.pos++;
   }
   if (p.pos != tokens->count) {
-    printf("parsing error\n");
     free_ast(ast);
-    return 1;
+    return 2;
   }
 
   return 0;
