@@ -1111,14 +1111,24 @@ bool parse_block(TokensPointer *p, StatementsSequence *block) {
       break;
     }
 
-    type = get_ttype(p);
-    if (!parsed || (!blocked_statement && p->pos < p->tokens->count &&
-                    type != TOKEN_NEWLINE && type != TOKEN_OFFSET_DECREASE)) {
+    if (!parsed) {
       free_statement(&statement);
       return false;
     }
 
+    if (p->pos < p->tokens->count && get_ttype(p) == TOKEN_SEMICOLON) {
+      p->pos++;
+
+    } else if (!blocked_statement && p->pos < p->tokens->count &&
+               get_ttype(p) != TOKEN_NEWLINE &&
+               get_ttype(p) != TOKEN_OFFSET_DECREASE) {
+      free_statement(&statement);
+
+      return false;
+    }
+
     if (!add_statement(block, statement)) {
+      free_statement(&statement);
       return false;
     }
   }
