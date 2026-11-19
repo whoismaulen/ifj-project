@@ -53,6 +53,7 @@ typedef enum {
   TOKEN_RNDBRKT_R,
   TOKEN_RNDBRKT_L,
   TOKEN_COLON,
+  TOKEN_SEMICOLON,
   TOKEN_COMMA,
   TOKEN_AT
 } TokenType;
@@ -72,7 +73,6 @@ int lexer(TokenList *list, const char *input);
 void print_list(const TokenList *list);
 void free_memory(TokenList *list);
 
-
 /* Parser */
 
 // Expressions
@@ -83,10 +83,12 @@ typedef enum {
   VALUE_UNIT_LITERAL,
   VALUE_IDENTIFIER,
   VALUE_MATH,
-  VALUE_LOGIC
+  VALUE_LOGIC,
+  VALUE_FUNCTION_CALL
 } ValueType;
 
 typedef struct AstValue AstValue;
+typedef struct FunctionCall FunctionCall;
 
 struct AstValue {
   ValueType type;
@@ -98,6 +100,9 @@ struct AstValue {
   TokenType operator;
   AstValue *left;
   AstValue *right;
+
+  // Used when value is a function call
+  FunctionCall *function_call;
 };
 
 // Statements
@@ -110,7 +115,7 @@ typedef enum {
 } DeclaredType;
 
 typedef enum {
-  CHANGEABLE, // var
+  CHANGEABLE,  // var
   UNCHANGEABLE // val
 } IsChangeable;
 
@@ -122,12 +127,10 @@ typedef struct {
   IsChangeable is_changeable;
 } Declaration;
 
-
 typedef struct {
   char *name;
   AstValue *value;
 } Assignment;
-
 
 typedef struct Statement Statement;
 
@@ -149,7 +152,6 @@ typedef struct {
   StatementsSequence else_body;
 } IfElseStatement;
 
-
 typedef struct {
   char *name;
   DeclaredType type;
@@ -161,10 +163,7 @@ typedef struct {
   size_t capacity;
 } ParameterList;
 
-typedef enum {
-  MAIN,
-  NOT_MAIN
-} IsMain;
+typedef enum { MAIN, NOT_MAIN } IsMain;
 
 typedef struct {
   char *name;
@@ -180,10 +179,10 @@ typedef struct {
   size_t capacity;
 } ArgumentList;
 
-typedef struct {
+struct FunctionCall {
   char *name;
   ArgumentList arguments;
-} FunctionCall;
+};
 
 typedef struct {
   AstValue *value;
@@ -212,7 +211,6 @@ struct Statement {
     ReturnStatement function_return;
   } structur;
 };
-
 
 int parser(TokenList *tokens, StatementsSequence *ast);
 void free_ast(StatementsSequence *ast);

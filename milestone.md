@@ -12,7 +12,7 @@ print(c)
 **Current milestone:** 
 Roughly the whole basic task. To add support of: 
 
-- Int negative value
+- Int negative values
 
 - String variables(meaning both using "" and """) declarations and assignments with escape characters required by the task. Expressions with + operator between strings
 
@@ -43,19 +43,31 @@ Reference program:
 
 import ifj26.*
 
-def factorial(n: Int): Int = \
-&emsp;var result = 1\
-&emsp;var i: Int = n\
-&emsp;while i > 1 do \
-&emsp;&emsp;result = result * i\
-&emsp;&emsp;i = i - 1\
-&emsp;return(result)
+def add(x: Int, y: Int): Int =\
+&emsp;return x + y
 
-@main def runFoo(): Int =\
-&emsp;val n = readInt()\
-&emsp;var result = factorial(n)\
-&emsp;print(result)\
-&emsp;print("\n")
+def twice(x: Int): Int =\
+&emsp;return add(x, x)
+
+@main def main(): Unit =\
+&emsp;val greeting: String = "hello\n"\
+&emsp;print(greeting)\
+&emsp;val start: Int = twice(3)\
+&emsp;var total: Int = start\
+&emsp;var i: Int = 0
+
+&emsp;while i < 3 do\
+&emsp;&emsp;total = add(total, i)\
+&emsp;&emsp;i = i + 1
+
+&emsp;if total >= 10 then\
+&emsp;&emsp;total = total - 1\
+&emsp;else\
+&emsp;&emsp;total = total + 1
+
+&emsp;print(total)
+
+
 
 
 
