@@ -127,7 +127,6 @@ int lexer(TokenList *list, const char *input) {
           dot_found = 1;
           i++;
 
-
           if (!isdigit(input[i])) {
             return 1;
           }
@@ -141,7 +140,6 @@ int lexer(TokenList *list, const char *input) {
           }
         }
       }
-
 
       if (input[i] == 'e' || input[i] == 'E') {
         exponent_found = 1;
@@ -164,15 +162,12 @@ int lexer(TokenList *list, const char *input) {
         }
       }
 
-
       int is_double;
       if (dot_found || exponent_found) {
         is_double = 1;
       } else {
         is_double = 0;
       }
-
-
 
       if (is_double && (input[i] == 'd' || input[i] == 'D')) {
         i++;
@@ -181,7 +176,6 @@ int lexer(TokenList *list, const char *input) {
       if (!is_double && input[tmp_idx] == '0' && int_length > 1) {
         return 1;
       }
-
 
       if (is_double) {
         if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
@@ -329,6 +323,16 @@ int lexer(TokenList *list, const char *input) {
           if (input[i] == '\n' || input[i] == '\0') {
             return 1;
           }
+          if (input[i] == '\\') {
+            i++;
+            if (input[i] == '\n' || input[i] == '\0') {
+              return 1;
+            }
+            if (!(input[i] == '\\' || input[i] == '"' || input[i] == 'n' ||
+                  input[i] == 'r' || input[i] == 't')) {
+              return 1;
+            }
+          }
           i++;
         }
 
@@ -375,11 +379,36 @@ int lexer(TokenList *list, const char *input) {
             i++;
           }
         } else if (input[i + 1] == '*') {
+          int levels = 1;
+          int newlns_found = 0;
           i = i + 2;
-          while (!(input[i] == '*' && input[i + 1] == '/')) {
+          while (!(input[i] == '*' && input[i + 1] == '/') ||
+                 input[i] == '\0') {
+            if ((input[i] == '/' && input[i + 1] == '*')) {
+              levels++;
+            }
+            if (input[i] == '\n') {
+              newlns_found++;
+            }
+
+            i++;
+          }
+          while (levels != 0 || input[i] == '\0') {
+            if ((input[i] == '*' && input[i + 1] == '/')) {
+              levels--;
+            }
+            if (input[i] == '\n') {
+              newlns_found++;
+            }
             i++;
           }
           i = i + 2;
+
+          if (newlns_found > 0) {
+            if (!add_token(list, TOKEN_NEWLINE, input + i, 1)) {
+              return 1;
+            }
+          }
         }
       } else if (input[i] == '=' && input[i + 1] == '=') {
         if (!add_token(list, TOKEN_EQUALS, input + i, 2)) {
