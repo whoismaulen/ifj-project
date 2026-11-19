@@ -43,7 +43,7 @@ int main() {
   free(input);
   if (state != 0) {
     free_memory(&tokens);
-    return 1; // lexical error
+    return state; // lexical error
   }
 
   // Syntax analysis
@@ -51,7 +51,7 @@ int main() {
   if (state != 0) {
     free_memory(&tokens);
     free_ast(&ast);
-    return 2; // syntax analysis error
+    return state; // syntax analysis error
   }
 
   // Semantic analysis
