@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: symtable.h
+    Popis: Rozhrani pro tabulku symbolu (binarni vyhledavaci strom)
+    Autor: Rachenko Dmytro (xrached00)
+*/
+
 #ifndef SYMTABLE_H
 #define SYMTABLE_H
 

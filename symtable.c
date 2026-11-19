@@ -1,3 +1,9 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: symtable.с
+    Popis: Implementace tabulky symbolu pomoci binarniho vyhledavaciho stromu (BST)
+    Autor: Rachenko Dmytro (xrached00)
+*/
 #include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
