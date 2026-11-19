@@ -53,6 +53,7 @@ typedef enum {
   TOKEN_RNDBRKT_R,
   TOKEN_RNDBRKT_L,
   TOKEN_COLON,
+  TOKEN_SEMICOLON,
   TOKEN_COMMA,
   TOKEN_AT
 } TokenType;
@@ -71,7 +72,6 @@ typedef struct {
 int lexer(TokenList *list, const char *input);
 void print_list(const TokenList *list);
 void free_memory(TokenList *list);
-
 
 /* Parser */
 
@@ -115,7 +115,7 @@ typedef enum {
 } DeclaredType;
 
 typedef enum {
-  CHANGEABLE, // var
+  CHANGEABLE,  // var
   UNCHANGEABLE // val
 } IsChangeable;
 
@@ -127,12 +127,10 @@ typedef struct {
   IsChangeable is_changeable;
 } Declaration;
 
-
 typedef struct {
   char *name;
   AstValue *value;
 } Assignment;
-
 
 typedef struct Statement Statement;
 
@@ -154,7 +152,6 @@ typedef struct {
   StatementsSequence else_body;
 } IfElseStatement;
 
-
 typedef struct {
   char *name;
   DeclaredType type;
@@ -166,10 +163,7 @@ typedef struct {
   size_t capacity;
 } ParameterList;
 
-typedef enum {
-  MAIN,
-  NOT_MAIN
-} IsMain;
+typedef enum { MAIN, NOT_MAIN } IsMain;
 
 typedef struct {
   char *name;
@@ -217,7 +211,6 @@ struct Statement {
     ReturnStatement function_return;
   } structur;
 };
-
 
 int parser(TokenList *tokens, StatementsSequence *ast);
 void free_ast(StatementsSequence *ast);
