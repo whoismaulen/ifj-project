@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: lexer.c
+    Popis: Lexikální analyzátor
+    Autor: Dmytro Yefimets (xyefimd00)
+*/
+
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>

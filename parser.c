@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: parser.c
+    Popis: Syntaktický analyzátor
+    Autor: Dmytro Yefimets (xyefimd00)
+*/
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
