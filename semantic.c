@@ -7,36 +7,27 @@
 #include "symtable.h"
 #include "common.h"
 
-static char *cpy_string(const char *s) {
+static char *cpy_string(const char *s){
     size_t size = strlen(s) + 1;
     char *copy = malloc(size);
-
-    if (copy != NULL) {
+    if (copy != NULL){
         memcpy(copy, s, size);
-    }
-
-    return copy;
+    } return copy;
 }
-
 int check_assignment(DataType variable_type, DataType expression_type, bool is_val) {
-    // val нельзя изменять 
-    if (is_val) {
-        return 7; // ошибка
+    if (is_val){
+        return 7; 
     }
-    // одинаковые типы
-    if (variable_type == expression_type) {
+    if (variable_type == expression_type){
         return 0;
     }
-    // единственное неявное преобразование
-    if (variable_type == TYPE_DOUBLE && expression_type == TYPE_INT) {
+    if (variable_type == TYPE_DOUBLE && expression_type == TYPE_INT){
         return 0;
     }
-    // остальные комбинации запрещены
     return 6;
 }
-
-int check_binary(DataType left, TokenType op, DataType right, DataType *result) {
-    if (op != TOKEN_PLUS && op != TOKEN_MINUS && op != TOKEN_MULTIPLY && op != TOKEN_DIVIDE) {
+int check_binary(DataType left, TokenType op, DataType right, DataType *result){
+    if (op != TOKEN_PLUS && op != TOKEN_MINUS && op != TOKEN_MULTIPLY && op != TOKEN_DIVIDE){
         return 6;
     }
     // String + String
@@ -44,11 +35,9 @@ int check_binary(DataType left, TokenType op, DataType right, DataType *result) 
         *result = TYPE_STRING;
         return 0;
     }
-    // Если одна сторона String, но это не String + String, операция запрещена
     if (left == TYPE_STRING || right == TYPE_STRING) {
         return 6;
     }
-    // Числовая операция
     if ((left == TYPE_INT || left == TYPE_DOUBLE) &&
         (right == TYPE_INT || right == TYPE_DOUBLE)) {
         if (left == TYPE_DOUBLE || right == TYPE_DOUBLE) {
@@ -60,7 +49,6 @@ int check_binary(DataType left, TokenType op, DataType right, DataType *result) 
     }
     return 6;
 }
-
 static int evaluate_ast(const AstValue *node, const SymTable *symtable, DataType *out_type) {
     if (node == NULL) {
         return 99;
@@ -102,7 +90,6 @@ static int evaluate_ast(const AstValue *node, const SymTable *symtable, DataType
     }
     return 99; 
 }
-
 int semantic_analyze(const StatementsSequence *ast) {
     if (ast == NULL) return 0;
 
@@ -118,7 +105,6 @@ int semantic_analyze(const StatementsSequence *ast) {
                 symtable_free(table); 
                 return err; 
             }
-            
             DataType var_type = expr_type; 
             if (stmt.structur.declaration.declared_type == DECL_TYPE_INT) {
                 var_type = TYPE_INT;
@@ -183,7 +169,6 @@ int semantic_analyze(const StatementsSequence *ast) {
             }
         }
     }
-    
     symtable_free(table);
     return 0;
 }
