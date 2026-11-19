@@ -375,11 +375,41 @@ int lexer(TokenList *list, const char *input) {
             i++;
           }
         } else if (input[i + 1] == '*') {
+          int levels = 1; 
+          int newlns_found = 0;
           i = i + 2;
-          while (!(input[i] == '*' && input[i + 1] == '/')) {
+          while (!(input[i] == '*' && input[i + 1] == '/') || input[i] == '\0') {
+            if ((input[i] == '/' && input[i + 1] == '*'))
+            {
+              levels++;
+            }
+            if (input[i] == '\n')
+            {
+              newlns_found++;
+            }
+            
+            i++;
+          }
+          while (levels != 0 || input[i] == '\0') {
+            if ((input[i] == '*' && input[i + 1] == '/'))
+            {
+              levels--;
+            }
+            if (input[i] == '\n')
+            {
+              newlns_found++;
+            }
             i++;
           }
           i = i + 2;
+
+          if (newlns_found > 0)
+          {
+            if (!add_token(list, TOKEN_NEWLINE, input + i, 1))
+            {
+              return 1;
+            }
+          }
         }
       } else if (input[i] == '=' && input[i + 1] == '=') {
         if (!add_token(list, TOKEN_EQUALS, input + i, 2)) {
