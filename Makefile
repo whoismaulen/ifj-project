@@ -1,7 +1,7 @@
-# Název projektu: Implementace překladače imperativního jazyka IFJ26
-# Soubor: Makefile
-# Popis: Makefile soubor pro sestavení projektu
-# Autor: Maulen Nurmukhan (xnurmum00)
+# Project name: Implementation of a compiler for the imperative language IFJ26
+# File: Makefile
+# Description: Makefile for building the project
+# Author: Maulen Nurmukhan (xnurmum00)
 
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -g

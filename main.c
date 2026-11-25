@@ -1,8 +1,8 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: main.c
-    Popis: Hlavní soubor programu
-    Autor: Maulen Nurmukhan (xnurmum00)
+    Project name: Implementation of a compiler for the imperative language IFJ26
+    File: main.c
+    Description: Main program file
+    Author: Maulen Nurmukhan (xnurmum00)
 */
 
 #include "common.h"
