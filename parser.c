@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: parser.c
+    Popis: Syntaktický analyzátor
+    Autor: Dmytro Yefimets (xyefimd00)
+*/
+
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -450,7 +457,7 @@ AstValue *form_operator_value(ValueType type, TokenType op, AstValue *left,
   }
 
   node->type = type;
-  node->operator = op;
+  node->operator= op;
   node->left = left;
   node->right = right;
   return node;
@@ -1138,7 +1145,7 @@ bool parse_block(TokensPointer *p, StatementsSequence *block) {
 
 int parser(TokenList *tokens, StatementsSequence *ast) {
   if (tokens == NULL || ast == NULL) {
-    return 1;
+    return 2;
   }
 
   *ast = (StatementsSequence){0};
@@ -1149,16 +1156,15 @@ int parser(TokenList *tokens, StatementsSequence *ast) {
 
   if (!parse_block(&p, ast)) {
     free_ast(ast);
-    return 1;
+    return 2;
   }
 
   while (p.tokens->items[p.pos].type == TOKEN_NEWLINE) {
     p.pos++;
   }
   if (p.pos != tokens->count) {
-    printf("parsing error\n");
     free_ast(ast);
-    return 1;
+    return 2;
   }
 
   return 0;
