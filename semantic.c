@@ -239,10 +239,10 @@ static int evaluate_call(const FunctionCall *call, SymTable *symtable, DataType 
     }
     SymbolData *fn = symtable_lookup_recursive(symtable, call->name);
     if (fn == NULL || !fn->is_function) {
-        return sem_error(3, "nedeklarovana funkce", call->name);
+        return sem_error(3, "Undeclared function", call->name);
     }
     if (call->arguments.count != fn->param_count) {
-        return sem_error(5, "ne spravne cislo argumentov", call->name);
+        return sem_error(5, "Incorrect number of arguments", call->name);
     }
     for (size_t i = 0; i < call->arguments.count; i++) {
         DataType arg_type;
@@ -251,7 +251,7 @@ static int evaluate_call(const FunctionCall *call, SymTable *symtable, DataType 
             return err;
         }
         if (check_assignment(fn->param_types[i], arg_type, false) != 0) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument type", call->name);
         }
     }
     *out_type = fn->return_type;
@@ -280,7 +280,7 @@ static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_
     if (node->type == VALUE_IDENTIFIER) {
         SymbolData *sym = symtable_lookup_recursive(symtable, node->data);
         if (sym == NULL || sym->is_function) {
-            return sem_error(3, "nedeklarovana promenna", node->data);
+            return sem_error(3, "Undeclared variable", node->data);
         }
         *out_type = sym->type;
         return 0;
@@ -293,7 +293,7 @@ static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_
                 return err;
             }
             if (right_type != TYPE_INT && right_type != TYPE_DOUBLE) {
-                return sem_error(6, "ne spravny typ pro unarni operator", NULL);
+                return sem_error(6, "Invalid type for unary operator", NULL);
             }
             *out_type = right_type;
             return 0;
@@ -308,7 +308,7 @@ static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_
             return err;
         }
         if (check_binary(left_type, node->operator, right_type, out_type) != 0) {
-            return sem_error(6, "nekompatibilni typy ve vyrazu", NULL);
+            return sem_error(6, "Incompatible types in expression", NULL);
         }
         return 0;
     }
@@ -323,7 +323,7 @@ static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_
             return err;
         }
         if (check_logic(left_type, node->operator, right_type, out_type) != 0) {
-            return sem_error(6, "nekompatibilni typy pri porovnani", NULL);
+            return sem_error(6, "Incompatible types in comparison", NULL);
         }
         return 0;
     }
@@ -350,7 +350,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                 var_type = get_data_type(stmt.structur.declaration.declared_type);
             }
             if (check_assignment(var_type, expr_type, false) != 0) {
-                return sem_error(6, "typ hodnoty neodpovida typu promenne",
+                return sem_error(6, "Value type does not match variable type",
                                  stmt.structur.declaration.name);
             }
             bool is_mutable = false;
@@ -364,13 +364,13 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
             }
             if (!symtable_insert(table, stmt.structur.declaration.name, new_sym)) {
                 symbol_data_free(new_sym);
-                return sem_error(4, "opetovne deklarovani promenne",
+                return sem_error(4, "Redeclaration of variable",
                                  stmt.structur.declaration.name);
             }
         } else if (stmt.type == STATEMENT_ASSIGNMENT) {
             SymbolData *sym = symtable_lookup_recursive(table, stmt.structur.assign.name);
             if (sym == NULL || sym->is_function) {
-                return sem_error(3, "neohlaseny promenna", stmt.structur.assign.name);
+                return sem_error(3, "Undeclared variable", stmt.structur.assign.name);
             }
             DataType expr_type;
             int err = evaluate_ast(stmt.structur.assign.value, table, &expr_type);
@@ -379,7 +379,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
             }
             err = check_assignment(sym->type, expr_type, !sym->is_mutable);
             if (err != 0) {
-                return sem_error(err, "chyba prirazeni", stmt.structur.assign.name);
+                return sem_error(err, "Invalid assignment", stmt.structur.assign.name);
             }
         } else if (stmt.type == STATEMENT_WHILE) {
             DataType cond_type;
@@ -388,7 +388,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                 return err;
             }
             if (cond_type != TYPE_BOOL) {
-                return sem_error(6, "podminka while musi byt logicka", NULL);
+                return sem_error(6, "While condition must be boolean", NULL);
             }
             SymTable *loop_table = symtable_init(table);
             if (loop_table == NULL) {
@@ -406,7 +406,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                 return err;
             }
             if (cond_type != TYPE_BOOL) {
-                return sem_error(6, "podminka if musi byt logicka", NULL);
+                return sem_error(6, "If condition must be boolean", NULL);
             }
             bool if_ret = false;
             SymTable *if_table = symtable_init(table);
@@ -440,24 +440,24 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
             }
             if (has_ret != NULL && i + 1 == seq->count && ret_type != TYPE_UNIT) {
                 if (check_assignment(ret_type, call_ret, false) != 0) {
-                    return sem_error(6, "chyba prirazeni", NULL);
+                    return sem_error(6, "Invalid assignment", NULL);
                 }
                 *has_ret = true;
             }
         } else if (stmt.type == STATEMENT_RETURN) {
             if (!in_func) {
-                return sem_error(10, "return mimo funkci", NULL);
+                return sem_error(10, "Return statement outside of function", NULL);
             }
             if (has_ret != NULL) {
                 *has_ret = true;
             }
             if (stmt.structur.function_return.value == NULL) {
                 if (ret_type != TYPE_UNIT) {
-                    return sem_error(10, "prazdny return v funkci s vysledkem", NULL);
+                    return sem_error(10, "Empty return in a non-Unit function", NULL);
                 }
             } else {
                 if (ret_type == TYPE_UNIT) {
-                    return sem_error(10, "vrat hodnoty z Unit-funkce", NULL);
+                    return sem_error(10, "Returning a value from a Unit function", NULL);
                 }
                 DataType val_type;
                 int err = evaluate_ast(stmt.structur.function_return.value, table, &val_type);
@@ -465,7 +465,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                     return err;
                 }
                 if (check_assignment(ret_type, val_type, false) != 0) {
-                    return sem_error(6, "chyba prirazeni", NULL);
+                    return sem_error(6, "Invalid assignment", NULL);
                 }
             }
         }
@@ -492,16 +492,16 @@ int semantic_analyze(const StatementsSequence *ast) {
             if (def.is_main == MAIN) {
                 if (has_main) {
                     symtable_free(global_table);
-                    return sem_error(4, "opětovné deklarování @main", def.name);
+                    return sem_error(4, "Redeclaration of @main", def.name);
                 }
                 has_main = true;
                 if (def.parameters.count > 0) {
                     symtable_free(global_table);
-                    return sem_error(5, "u @main ne_smí být parametry", def.name);
+                    return sem_error(5, "@main must not have parameters", def.name);
                 }
                 if (fn_ret != TYPE_UNIT) {
                     symtable_free(global_table);
-                    return sem_error(6, "@main musí vracet Unit", def.name);
+                    return sem_error(6, "@main must return Unit", def.name);
                 }
             }
             size_t pcount = def.parameters.count;
@@ -525,13 +525,13 @@ int semantic_analyze(const StatementsSequence *ast) {
             if (!symtable_insert(global_table, def.name, fn_sym)) {
                 symbol_data_free(fn_sym);
                 symtable_free(global_table);
-                return sem_error(4, "opětovné deklarování funkce", def.name);
+                return sem_error(4, "Redeclaration of function", def.name);
             }
         }
     }
     if (!has_main) {
         symtable_free(global_table);
-        return sem_error(3, "chybí @main", NULL);
+        return sem_error(3, "Missing @main function", NULL);
     }
     for (size_t i = 0; i < ast->count; i++) {
         Statement stmt = ast->statements[i];
@@ -552,7 +552,7 @@ int semantic_analyze(const StatementsSequence *ast) {
                     }
                     symtable_free(fn_table);
                     symtable_free(global_table);
-                    return sem_error(4, "opětovné deklarování parametru", param.name);
+                    return sem_error(4, "Redeclaration of parameter", param.name);
                 }
             }
             DataType fn_ret = TYPE_UNIT;
@@ -568,7 +568,7 @@ int semantic_analyze(const StatementsSequence *ast) {
             }
             if (fn_ret != TYPE_UNIT && !has_ret) {
                 symtable_free(global_table);
-                return sem_error(10, "chybí return v funkci", def.name);
+                return sem_error(10, "Missing return statement in function", def.name);
             }
         }
     }
