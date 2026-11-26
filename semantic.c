@@ -13,6 +13,7 @@
 #include "common.h"
 #include "semantic.h"
 #include "symtable.h"
+
 static int sem_error(int code, const char *msg, const char *name) {
     if (name != NULL) {
         fprintf(stderr, "Semantic error %d: %s (%s)\n", code, msg, name);
