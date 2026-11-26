@@ -35,7 +35,7 @@ typedef struct symbol_data {
 
 typedef struct symtable SymTable;
 
-// functions proto
+// functions
 SymTable *symtable_init(SymTable *parent);
 void symtable_free(SymTable *table);
 

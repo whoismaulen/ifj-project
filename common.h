@@ -1,3 +1,10 @@
+/*
+    Název projektu: Implementace překladače imperativního jazyka IFJ26
+    Soubor: common.h
+    Popis: Společný hlavičkový soubor
+    Autor: Dmytro Yefimets (xyefimd00)
+*/
+
 #ifndef COMMON_H
 #define COMMON_H
 
