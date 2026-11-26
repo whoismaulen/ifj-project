@@ -95,7 +95,7 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
     size_t argc = call->arguments.count;
     if (strcmp(call->name, "print") == 0) {
         if (argc != 1) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t;
         int err = evaluate_ast(call->arguments.items[0], table, &t);
@@ -107,28 +107,28 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
     }
     if (strcmp(call->name, "readLine") == 0) {
         if (argc != 0) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         *out_type = TYPE_STRING;
         return 0;
     }
     if (strcmp(call->name, "readInt") == 0) {
         if (argc != 0) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         *out_type = TYPE_INT;
         return 0;
     }
     if (strcmp(call->name, "readDouble") == 0) {
         if (argc != 0) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         *out_type = TYPE_DOUBLE;
         return 0;
     }
     if (strcmp(call->name, "toStr") == 0) {
         if (argc != 1) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t;
         int err = evaluate_ast(call->arguments.items[0], table, &t);
@@ -140,7 +140,7 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
     }
     if (strcmp(call->name, "toInt") == 0) {
         if (argc != 1) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t;
         int err = evaluate_ast(call->arguments.items[0], table, &t);
@@ -148,14 +148,14 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
             return err;
         }
         if (t != TYPE_DOUBLE) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument type", call->name);
         }
         *out_type = TYPE_INT;
         return 0;
     }
     if (strcmp(call->name, "strLength") == 0) {
         if (argc != 1) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t;
         int err = evaluate_ast(call->arguments.items[0], table, &t);
@@ -163,14 +163,14 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
             return err;
         }
         if (t != TYPE_STRING) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument type", call->name);
         }
         *out_type = TYPE_INT;
         return 0;
     }
     if (strcmp(call->name, "chr") == 0) {
         if (argc != 1) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of argumentsv", call->name);
         }
         DataType t;
         int err = evaluate_ast(call->arguments.items[0], table, &t);
@@ -178,14 +178,14 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
             return err;
         }
         if (t != TYPE_INT) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument type", call->name);
         }
         *out_type = TYPE_STRING;
         return 0;
     }
     if (strcmp(call->name, "ord") == 0) {
         if (argc != 2) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t0, t1;
         int err = evaluate_ast(call->arguments.items[0], table, &t0);
@@ -197,14 +197,14 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
             return err;
         }
         if (t0 != TYPE_STRING || t1 != TYPE_INT) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument tyoe", call->name);
         }
         *out_type = TYPE_INT;
         return 0;
     }
     if (strcmp(call->name, "substr") == 0) {
         if (argc != 3) {
-            return sem_error(5, "ne spravne cislo argumentov", call->name);
+            return sem_error(5, "Incorrect namber of arguments", call->name);
         }
         DataType t0, t1, t2;
         int err = evaluate_ast(call->arguments.items[0], table, &t0);
@@ -220,7 +220,7 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
             return err;
         }
         if (t0 != TYPE_STRING || t1 != TYPE_INT || t2 != TYPE_INT) {
-            return sem_error(5, "ne spravny typ argumentu", call->name);
+            return sem_error(5, "Incorrect argument type", call->name);
         }
         *out_type = TYPE_STRING;
         return 0;
