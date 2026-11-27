@@ -1,7 +1,8 @@
 /*
     Project name: Implementation of the IFJ26 imperative language compiler
     File: symtable.c
-    Description: Implementation of the symbol table using a binary search tree (BST) with scope management
+    Description: Implementation of the symbol table using a binary search tree
+    (BST) with scope management
     Author: Rachenko Dmytro (xrached00)
 */
 
