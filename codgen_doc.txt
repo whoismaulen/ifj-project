@@ -1,0 +1,152 @@
+НАЗНАЧЕНИЕ
+==========
+
+Последний этап компилятора. Модуль превращает проверенное AST программы на IFJ26 в программу на целевом языке IFJcode26 и печатает её на стандартный вывод.
+
+
+Вход
+----
+
+    void generate_code(StatementsSequence *ast);
+
+* Предусловия:
+    - Одна функция помечена @main (is_main == MAIN). Если её нет, в коде будет JUMP $$main на метку, которой не существует.
+    - Если ast == NULL, модуль ничего не делает.
+
+Выход
+-----
+
+* Текст программы IFJcode26 в stdout. Функция ничего не возвращает и кодов ошибок не выдаёт.
+* Сам модуль порождает только одну ошибку времени выполнения: EXIT int@40 в subStr, если индексы неверные.
+
+Побочные эффекты
+----------------
+
+* Имена в узлах STATEMENT_DECLARATION заменяются на name$N: старая строка освобождается через free, новая выделяется через malloc. После генерации AST освобождается как обычно.
+* Модуль хранит состояние в глобальных счётчиках (label_count, var_id), поэтому generate_code рассчитан на один вызов за запуск.
+
+
+ВНУТРЕННЯЯ ЛОГИКА
+=================
+
+1. Регистрация функций. Первый проход по верхнему уровню AST записывает сигнатуры всех функций в global_functs. Поэтому работают рекурсия и вызов функции до её определения.
+2. Заголовок. Печатаются .IFJcode26, временные переменные GF@%tmp1..4 и JUMP $$main.
+3. Генерация функций.
+    - Пролог: LABEL $имя, CREATEFRAME, PUSHFRAME. Для параметров выполняется DEFVAR, затем они снимаются со стека в обратном порядке.
+    - declare_vars заранее объявляет все локальные переменные функции, включая вложенные блоки, под уникальными именами name$N. Так DEFVAR никогда не попадает внутрь цикла и работает затенение имён.
+    - Каждый блок if/else/while открывает вложенную таблицу символов. В ней хранится соответствие «имя в исходнике -> name$N» и статический тип переменной.
+    - Выражения вычисляются на стеке данных (PUSHS, ADDS, LTS, …). generate_expression возвращает статический тип результата, по нему решается, нужны ли преобразования.
+4. Точка входа. Структура итоговой программы:
+
+    .IFJcode26
+    DEFVAR GF@%tmp1 … GF@%tmp4
+    JUMP $$main
+    LABEL $foo … POPFRAME RETURN     <- все функции
+    LABEL $$main
+    CALL $main
+    POPS GF@%tmp1
+    EXIT int@0
+
+
+СОГЛАШЕНИЯ
+==========
+
+Типы
+----
+
+* Int неявно превращается в Double (INT2FLOATS) в арифметике и сравнениях смешанных типов, при присваивании в Double, при передаче в параметр Double и в return.
+* String + String генерируется как CONCAT. Деление: IDIVS для Int, DIVS для Double.
+* !=, >=, <= делаются через NOTS после EQS/LTS/GTS. Унарный минус вычисляется как 0 - x.
+* Unit представлен как nil@nil и печатается как ().
+
+Встроенные функции генерируются прямо на месте вызова, без CALL: print, readLine, readInt, readDouble, toStr, toInt, strLength, chr, ord, subStr.
+
+* При ошибке или EOF функции read* возвращают "", 0 и 0.0 соответственно.
+* ord с индексом вне строки возвращает -1.
+
+Метки и временные переменные
+----------------------------
+
+* Метка пользовательской функции — $имя. Служебные метки имеют вид $<префикс>_<N> (например $if_else_3), уникальность обеспечивает label_count.
+* GF@%tmp1..4 — общие временные переменные. Их значения не сохраняются между операторами и вызовами.
+
+
+
+------------------------------------------------------------------------
+
+
+
+ÚČEL
+====
+
+Poslední fáze překladače. Modul převádí zkontrolovaný AST programu v jazyce IFJ26 na program v cílovém jazyce IFJcode26 a vypisuje jej na standardní výstup.
+
+
+VSTUP A VÝSTUP (ROZHRANÍ)
+=========================
+
+Vstup
+-----
+
+    void generate_code(StatementsSequence *ast);
+
+* Předpoklady:
+    - Jedna funkce je označena @main (is_main == MAIN). Pokud chybí, kód bude obsahovat JUMP $$main na neexistující návěští.
+    - Při ast == NULL modul nic nedělá.
+
+Výstup
+------
+
+* Text programu IFJcode26 na stdout. Funkce nic nevrací a nevydává žádné chybové kódy.
+* Modul sám generuje jedinou běhovou chybu: EXIT int@40 v subStr při neplatných indexech.
+
+Vedlejší efekty (důležité pro vlastníka AST)
+--------------------------------------------
+
+* Jména v uzlech STATEMENT_DECLARATION se nahrazují za name$N: původní řetězec se uvolní pomocí free, nový se alokuje pomocí malloc. Po generování se AST uvolňuje obvyklým způsobem.
+* Modul uchovává stav v globálních čítačích (label_count, var_id), proto je generate_code určena pro jedno volání za běh programu.
+
+
+VNITŘNÍ LOGIKA
+==============
+
+1. Registrace funkcí. První průchod nejvyšší úrovní AST uloží signatury všech funkcí do global_functs. Díky tomu funguje rekurze i volání funkce před její definicí.
+2. Hlavička. Vypíše se .IFJcode26, dočasné proměnné GF@%tmp1..4 a JUMP $$main.
+3. Generování funkcí.
+    - Prolog: LABEL $jméno, CREATEFRAME, PUSHFRAME. Pro parametry se provede DEFVAR, poté se v opačném pořadí vyjmou ze zásobníku.
+    - declare_vars předem deklaruje všechny lokální proměnné funkce, včetně vnořených bloků, pod unikátními jmény name$N. DEFVAR se tak nikdy neocitne uvnitř cyklu a funguje zastiňování jmen.
+    - Každý blok if/else/while otevírá vnořenou tabulku symbolů. Ta uchovává mapování „jméno ve zdrojovém kódu -> name$N“ a statický typ proměnné.
+    - Výrazy se vyhodnocují na datovém zásobníku (PUSHS, ADDS, LTS, …). generate_expression vrací statický typ výsledku, podle kterého se rozhoduje o potřebných konverzích.
+4. Vstupní bod. Struktura výsledného programu:
+
+    .IFJcode26
+    DEFVAR GF@%tmp1 … GF@%tmp4
+    JUMP $$main
+    LABEL $foo … POPFRAME RETURN     <- všechny funkce
+    LABEL $$main
+    CALL $main
+    POPS GF@%tmp1
+    EXIT int@0
+
+
+KONVENCE
+========
+
+Typy
+----
+
+* Int se implicitně převádí na Double (INT2FLOATS) v aritmetice a porovnáních smíšených typů, při přiřazení do Double, při předání do parametru typu Double a v return.
+* String + String se generuje jako CONCAT. Dělení: IDIVS pro Int, DIVS pro Double.
+* !=, >=, <= se realizují pomocí NOTS po EQS/LTS/GTS. Unární minus se počítá jako 0 - x.
+* Unit je reprezentován jako nil@nil a vypisuje se jako ().
+
+Vestavěné funkce se generují přímo v místě volání, bez CALL: print, readLine, readInt, readDouble, toStr, toInt, strLength, chr, ord, subStr.
+
+* Při chybě nebo EOF vracejí funkce read* postupně "", 0 a 0.0.
+* ord s indexem mimo řetězec vrací -1.
+
+Návěští a dočasné proměnné
+--------------------------
+
+* Návěští uživatelské funkce je $jméno. Pomocná návěští mají tvar $<prefix>_<N> (např. $if_else_3), jejich unikátnost zajišťuje label_count.
+* GF@%tmp1..4 jsou sdílené dočasné proměnné. Jejich hodnoty se mezi příkazy a voláními nezachovávají.
