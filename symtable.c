@@ -1,9 +1,10 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: symtable.с
-    Popis: Implementace tabulky symbolu pomoci binarniho vyhledavaciho stromu (BST)
-    Autor: Rachenko Dmytro (xrached00)
+    Project name: Implementation of the IFJ26 imperative language compiler
+    File: symtable.c
+    Description: Implementation of the symbol table using a binary search tree (BST) with scope management
+    Author: Rachenko Dmytro (xrached00)
 */
+
 #include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +22,7 @@ struct symtable {
   SymTable *parent;
 };
 
-// initialize sumtable scope
+// initialize symtable scope
 SymTable *symtable_init(SymTable *parent) {
   SymTable *table = malloc(sizeof(SymTable));
   if (table == NULL) {

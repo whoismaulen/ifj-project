@@ -1,8 +1,8 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: symtable.h
-    Popis: Rozhrani pro tabulku symbolu (binarni vyhledavaci strom)
-    Autor: Rachenko Dmytro (xrached00)
+    Project name: Implementation of the IFJ26 imperative language compiler
+    File: symtable.h
+    Description: Interface for the symbol table (binary search tree)
+    Author: Rachenko Dmytro (xrached00)
 */
 
 #ifndef SYMTABLE_H
@@ -35,7 +35,7 @@ typedef struct symbol_data {
 
 typedef struct symtable SymTable;
 
-// functons proto
+// functions
 SymTable *symtable_init(SymTable *parent);
 void symtable_free(SymTable *table);
 
