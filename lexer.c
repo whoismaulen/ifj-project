@@ -1,8 +1,8 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: lexer.c
-    Popis: Lexikální analyzátor
-    Autor: Dmytro Yefimets (xyefimd00)
+    Project name: Implementation of a compiler for the imperative language IFJ26
+    File: lexer.c
+    Description: Lexical analyzer
+    Author: Dmytro Yefimets (xyefimd00)
 */
 
 #include <ctype.h>
@@ -14,10 +14,38 @@
 
 typedef enum {
   STATE_START,
-  STATE_NUMBER,
+  STATE_DIVIDE,
+  STATE_LCOMMENT,
+  STATE_MLCOMMENT,
+  STATE_MLCOMMENT_SLASH,
+  STATE_MLCOMMENT_END,
+  STATE_ASSIGN,
+  STATE_GREATER,
+  STATE_LESS,
+  STATE_EXCLAMATION,
   STATE_WORD,
-  STATE_STRING_LITERAL,
-  STATE_OTHER_SYMBOLS
+
+  STATE_ZERO,
+  STATE_INT,
+  STATE_INT_UL,
+  STATE_DOT,
+  STATE_FRAC,
+  STATE_FRAC_UL,
+  STATE_E,
+  STATE_ESIGN,
+  STATE_E_DIGITS,
+  STATE_E_DIGITS_UL,
+
+  STATE_QUOTE,
+  STATE_STRING,
+  STATE_ESCAPE,
+  STATE_TWO_QUOTES,
+  STATE_MLSTRING,
+  STATE_MLSTRING_QUOTE,
+  STATE_MLSTRING_TWO_QUOTES,
+
+  STATE_OFFSET,
+  STATE_OFFSET_CHECK
 } MachineState;
 
 int add_token(TokenList *list, TokenType type, const char *start,
@@ -56,6 +84,7 @@ int add_token(TokenList *list, TokenType type, const char *start,
 }
 
 void free_memory(TokenList *list) {
+
   if (list == NULL)
     return;
 
@@ -71,484 +100,791 @@ void free_memory(TokenList *list) {
 
 int lexer(TokenList *list, const char *input) {
   MachineState state = STATE_START;
+  int i = 0;             // main idx
+  int tmp_idx = 0;       // used to remember starting idx of words and numbers
+  int comment_depth = 0; // counts nested comments
+  int mlcomment_newline_found = 0;
 
-  // Checking header presence and setting index
+  int offsets[200] = {0};
+  int offset_width = 0;
+  int spaces_count = 0;
+  int offset_decreasing = 0;
+
+  while (i < 14) {
+    if (input[i] == '\0') {
+      return 1;
+    }
+    i++;
+  }
   if (memcmp(input, "import ifj26.*", 14) != 0) {
     return 1;
   }
-  int i = 14;
 
-  int offsets[100] = {0};
-  int offset_width = 0;
-
-  // FSM
-  while (input[i] != '\0') {
+  while (1) {
     switch (state) {
-    case STATE_START: {
-      // Switching states for specific input
-      if (isalpha(input[i]) || input[i] == '_') {
-        state = STATE_WORD;
-      } else if (isdigit(input[i]) || input[i] == '.') {
-        state = STATE_NUMBER;
-      } else if (input[i] == '"') {
-        state = STATE_STRING_LITERAL;
-      } else {
-        state = STATE_OTHER_SYMBOLS;
+    case STATE_START:
+      switch (input[i]) {
+
+      case '+':
+        if (!add_token(list, TOKEN_PLUS, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case '-':
+        if (!add_token(list, TOKEN_MINUS, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case '*':
+        if (!add_token(list, TOKEN_MULTIPLY, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case ')':
+        if (!add_token(list, TOKEN_RNDBRKT_R, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case '(':
+        if (!add_token(list, TOKEN_RNDBRKT_L, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case ':':
+        if (!add_token(list, TOKEN_COLON, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case ';':
+        if (!add_token(list, TOKEN_SEMICOLON, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case ',':
+        if (!add_token(list, TOKEN_COMMA, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case '@':
+        if (!add_token(list, TOKEN_AT, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        break;
+
+      case '\n':
+        if (!add_token(list, TOKEN_NEWLINE, input + i, 1)) {
+          return 99;
+        }
+        i++;
+        spaces_count = 0;
+        offset_decreasing = 0;
+        state = STATE_OFFSET; // indentation control right after a new line
+        break;
+
+      case '!':
+        state = STATE_EXCLAMATION;
+        i++;
+        break;
+
+      case '/':
+        state = STATE_DIVIDE;
+        i++;
+        break;
+
+      case '=':
+        state = STATE_ASSIGN;
+        i++;
+        break;
+
+      case '>':
+        state = STATE_GREATER;
+        i++;
+        break;
+
+      case '<':
+        state = STATE_LESS;
+        i++;
+        break;
+
+      case '"':
+        state = STATE_QUOTE;
+        i++;
+        tmp_idx = i;
+        break;
+
+      case '.':
+        state = STATE_DOT;
+        tmp_idx = i;
+        i++;
+        break;
+
+      case '0':
+        state = STATE_ZERO;
+        tmp_idx = i;
+        i++;
+        break;
+
+      case ' ':
+        i++;
+        break;
+
+      case '\0':
+        while (offset_width > 0) {
+          offset_width--;
+          if (!add_token(list, TOKEN_OFFSET_DECREASE, "", 0)) {
+            return 99;
+          }
+        }
+        return 0;
+        break;
+
+      default:
+        if (input[i] == '_' || isalpha(input[i])) {
+          state = STATE_WORD;
+          tmp_idx = i;
+
+        } else if (isdigit(input[i])) { // but not zero since we checked it
+          state = STATE_INT;
+          tmp_idx = i;
+        } else {
+          return 1;
+        }
+        break;
       }
       break;
-    }
 
-    case STATE_NUMBER: {
-      int tmp_idx = i;
-      int dot_found = 0;
-      int exponent_found = 0;
-      int int_length = 0;
-
-      if (input[i] == '.') {
-        dot_found = 1;
-        i++;
-
-        if (!isdigit(input[i])) {
+    // counts spaces
+    case STATE_OFFSET:
+      if (isspace(input[i]) && input[i] != '\n' && input[i] != '\0') {
+        if (input[i] == '\t') {
           return 1;
         }
+        if (input[i] == ' ') {
+          spaces_count++;
+        }
 
-        while (isdigit(input[i]) || input[i] == '_') {
-          if (input[i] == '_' && !isdigit(input[i + 1])) {
-            return 1;
+        i++;
+      } else if (input[i] == '\n' || input[i] == '\0') {
+        state = STATE_START;
+      } else {
+        state = STATE_OFFSET_CHECK;
+      }
+      break;
+
+    // put tokens
+    case STATE_OFFSET_CHECK:
+      if (offset_decreasing) {
+        if (spaces_count < offsets[offset_width]) {
+          offset_width--;
+          if (!add_token(list, TOKEN_OFFSET_DECREASE, "", 0)) {
+            return 99;
           }
 
-          i++;
+        } else if (spaces_count == offsets[offset_width]) {
+          state = STATE_START;
+        } else {
+          return 1;
+        }
+      } else if (spaces_count > offsets[offset_width]) {
+        offsets[++offset_width] = spaces_count;
+        if (!add_token(list, TOKEN_OFFSET_INCREASE, "", 0)) {
+          return 99;
+        }
+        state = STATE_START;
+
+      } else if (spaces_count < offsets[offset_width]) {
+        offset_decreasing = 1;
+        offset_width--;
+        if (!add_token(list, TOKEN_OFFSET_DECREASE, "", 0)) {
+          return 99;
         }
       } else {
-        while (isdigit(input[i]) || input[i] == '_') {
-          if (input[i] == '_' && !isdigit(input[i + 1])) {
-            return 1;
-          }
+        state = STATE_START;
+      }
+      break;
 
-          i++;
+    case STATE_EXCLAMATION:
+      switch (input[i]) {
+      case '=':
+        if (!add_token(list, TOKEN_NOT_EQUALS, input + i - 1, 2)) {
+          return 99;
         }
+        state = STATE_START;
+        i++;
+        break;
 
-        int_length = i - tmp_idx;
+      default:
+        return 1;
+        break;
+      }
+      break;
 
-        if (input[i] == '.') {
-          dot_found = 1;
-          i++;
+    case STATE_DIVIDE:
+      switch (input[i]) {
+      case '/':
+        state = STATE_LCOMMENT;
+        i++;
+        break;
 
-          if (!isdigit(input[i])) {
-            return 1;
-          }
+      case '*':
+        state = STATE_MLCOMMENT;
+        comment_depth = 1;
+        mlcomment_newline_found = 0;
+        i++;
+        break;
 
-          while (isdigit(input[i]) || input[i] == '_') {
-            if (input[i] == '_' && !isdigit(input[i + 1])) {
-              return 1;
+      default:
+        if (!add_token(list, TOKEN_DIVIDE, input + i - 1, 1)) {
+          return 99;
+        }
+        state = STATE_START;
+        break;
+      }
+      break;
+
+    case STATE_LCOMMENT:
+      switch (input[i]) {
+      case '\n':
+      case '\0':
+        state = STATE_START;
+        break;
+
+      default:
+        i++;
+        break;
+      }
+      break;
+
+    case STATE_MLCOMMENT:
+      switch (input[i]) {
+      case '*':
+        state = STATE_MLCOMMENT_END;
+        i++;
+        break;
+
+      case '/':
+        state = STATE_MLCOMMENT_SLASH;
+        i++;
+        break;
+
+      case '\n':
+        if (mlcomment_newline_found == 0) {
+          mlcomment_newline_found = 1;
+        }
+        i++;
+        break;
+
+      case '\0':
+        return 1;
+
+      default:
+        i++;
+        break;
+      }
+      break;
+
+    case STATE_MLCOMMENT_SLASH:
+      switch (input[i]) {
+      case '\0':
+        return 1;
+
+      case '*':
+        // nested comments
+        comment_depth++;
+        state = STATE_MLCOMMENT;
+        i++;
+        break;
+
+      case '\n':
+        if (mlcomment_newline_found == 0) {
+          mlcomment_newline_found = 1;
+        }
+        state = STATE_MLCOMMENT;
+        i++;
+        break;
+
+      case '/':
+        state = STATE_MLCOMMENT_SLASH;
+        i++;
+        break;
+
+      default:
+        state = STATE_MLCOMMENT;
+        i++;
+        break;
+      }
+      break;
+
+    case STATE_MLCOMMENT_END:
+      switch (input[i]) {
+      case '\0':
+        return 1;
+
+      case '/':
+        comment_depth--;
+        i++;
+        if (comment_depth == 0) {
+          if (mlcomment_newline_found != 0) {
+            // nl token if one or more nls in a comment
+            if (!add_token(list, TOKEN_NEWLINE, "\n", 1)) {
+              return 99;
             }
-
-            i++;
           }
-        }
-      }
+          mlcomment_newline_found = 0;
+          state = STATE_START;
 
-      if (input[i] == 'e' || input[i] == 'E') {
-        exponent_found = 1;
+        } else {
+          state = STATE_MLCOMMENT;
+        }
+        break;
+
+      case '\n':
+        if (mlcomment_newline_found == 0) {
+          mlcomment_newline_found = 1;
+        }
+        state = STATE_MLCOMMENT;
         i++;
+        break;
 
-        if (input[i] == '+' || input[i] == '-') {
-          i++;
-        }
+      case '*':
+        state = STATE_MLCOMMENT_END;
+        i++;
+        break;
 
-        if (!isdigit(input[i])) {
-          return 1;
-        }
-
-        while (isdigit(input[i]) || input[i] == '_') {
-          if (input[i] == '_' && !isdigit(input[i + 1])) {
-            return 1;
-          }
-
-          i++;
-        }
+      default:
+        state = STATE_MLCOMMENT;
+        i++;
+        break;
       }
+      break;
 
-      int is_double;
-      if (dot_found || exponent_found) {
-        is_double = 1;
+    case STATE_ASSIGN:
+      switch (input[i]) {
+      case '=':
+        if (!add_token(list, TOKEN_EQUALS, input + i - 1, 2)) {
+          return 99;
+        }
+        state = STATE_START;
+        i++;
+        break;
+
+      default:
+        if (!add_token(list, TOKEN_ASSIGN, input + i - 1, 1)) {
+          return 99;
+        }
+        state = STATE_START;
+        break;
+      }
+      break;
+
+    case STATE_GREATER:
+      switch (input[i]) {
+      case '=':
+        if (!add_token(list, TOKEN_MORE_OR_EQUALS, input + i - 1, 2)) {
+          return 99;
+        }
+        state = STATE_START;
+        i++;
+        break;
+
+      default:
+        if (!add_token(list, TOKEN_MORE_THAN, input + i - 1, 1)) {
+          return 99;
+        }
+        state = STATE_START;
+        break;
+      }
+      break;
+
+    case STATE_LESS:
+      switch (input[i]) {
+      case '=':
+        if (!add_token(list, TOKEN_LESS_OR_EQUALS, input + i - 1, 2)) {
+          return 99;
+        }
+        state = STATE_START;
+        i++;
+        break;
+
+      default:
+        if (!add_token(list, TOKEN_LESS_THAN, input + i - 1, 1)) {
+          return 99;
+        }
+        state = STATE_START;
+        break;
+      }
+      break;
+
+    // reserved words and ids
+    case STATE_WORD:
+      if (input[i] == '_' || isalpha(input[i]) || isdigit(input[i])) {
+        i++;
       } else {
-        is_double = 0;
-      }
+        if ((i - tmp_idx) == 3 && memcmp(input + tmp_idx, "var", 3) == 0) {
+          if (!add_token(list, TOKEN_VAR, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 3 &&
+                   memcmp(input + tmp_idx, "val", 3) == 0) {
+          if (!add_token(list, TOKEN_VAL, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 3 &&
+                   memcmp(input + tmp_idx, "Int", 3) == 0) {
+          if (!add_token(list, TOKEN_INT, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 6 &&
+                   memcmp(input + tmp_idx, "Double", 6) == 0) {
+          if (!add_token(list, TOKEN_DOUBLE, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 6 &&
+                   memcmp(input + tmp_idx, "String", 6) == 0) {
+          if (!add_token(list, TOKEN_STRING, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 4 &&
+                   memcmp(input + tmp_idx, "Unit", 4) == 0) {
+          if (!add_token(list, TOKEN_UNIT, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 5 &&
+                   memcmp(input + tmp_idx, "while", 5) == 0) {
+          if (!add_token(list, TOKEN_WHILE, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 2 &&
+                   memcmp(input + tmp_idx, "do", 2) == 0) {
+          if (!add_token(list, TOKEN_DO, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 2 &&
+                   memcmp(input + tmp_idx, "if", 2) == 0) {
+          if (!add_token(list, TOKEN_IF, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 4 &&
+                   memcmp(input + tmp_idx, "then", 4) == 0) {
+          if (!add_token(list, TOKEN_THEN, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 4 &&
+                   memcmp(input + tmp_idx, "else", 4) == 0) {
+          if (!add_token(list, TOKEN_ELSE, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 3 &&
+                   memcmp(input + tmp_idx, "def", 3) == 0) {
+          if (!add_token(list, TOKEN_DEF, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else if ((i - tmp_idx) == 6 &&
+                   memcmp(input + tmp_idx, "return", 6) == 0) {
+          if (!add_token(list, TOKEN_RETURN, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        } else {
+          if (!add_token(list, TOKEN_ID, input + tmp_idx, (i - tmp_idx))) {
+            return 99;
+          }
+        }
 
-      if (is_double && (input[i] == 'd' || input[i] == 'D')) {
+        state = STATE_START;
+      }
+      break;
+
+    case STATE_QUOTE:
+      switch (input[i]) {
+      case '"':
+        state = STATE_TWO_QUOTES;
         i++;
-      }
+        break;
 
-      if (!is_double && input[tmp_idx] == '0' && int_length > 1) {
+      default:
+        state = STATE_STRING;
+        break;
+      }
+      break;
+
+    case STATE_STRING:
+      switch (input[i]) {
+      case '"':
+        if (!add_token(list, TOKEN_STRING_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+        i++;
+        break;
+
+      case '\\':
+        state = STATE_ESCAPE;
+        i++;
+        break;
+
+      case '\n':
+      case '\0':
+        return 1;
+
+      default:
+        i++;
+        break;
+      }
+      break;
+
+    // escape sequences in a string
+    case STATE_ESCAPE:
+      if (input[i] == '\\' || input[i] == '"' || input[i] == 'n' ||
+          input[i] == 'r' || input[i] == 't') {
+        state = STATE_STRING;
+        i++;
+      } else {
         return 1;
       }
-
-      if (is_double) {
-        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
-          return 1;
-        }
-      } else {
-        if (!add_token(list, TOKEN_INT_LIT, input + tmp_idx, i - tmp_idx)) {
-          return 1;
-        }
-      }
-
-      state = STATE_START;
       break;
-    }
 
-    case STATE_WORD: {
-      int tmp_idx = i;
-
-      // Skipping to the end of a word, i - tmp_idx is now length of a word
-      while (isalpha(input[i]) || isdigit(input[i]) || input[i] == '_') {
+    case STATE_TWO_QUOTES:
+      switch (input[i]) {
+      case '"':
+        state = STATE_MLSTRING;
         i++;
-      }
+        break;
 
-      if ((i - tmp_idx) == 3 && memcmp(input + tmp_idx, "var", 3) == 0) {
-        if (!add_token(list, TOKEN_VAR, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
+      default:
+        if (!add_token(list, TOKEN_STRING_LIT, input + tmp_idx + 1, 0)) {
+          return 99;
         }
-      } else if ((i - tmp_idx) == 3 && memcmp(input + tmp_idx, "val", 3) == 0) {
-        if (!add_token(list, TOKEN_VAL, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 3 && memcmp(input + tmp_idx, "Int", 3) == 0) {
-        if (!add_token(list, TOKEN_INT, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 6 &&
-                 memcmp(input + tmp_idx, "Double", 6) == 0) {
-        if (!add_token(list, TOKEN_DOUBLE, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 6 &&
-                 memcmp(input + tmp_idx, "String", 6) == 0) {
-        if (!add_token(list, TOKEN_STRING, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 4 &&
-                 memcmp(input + tmp_idx, "Unit", 4) == 0) {
-        if (!add_token(list, TOKEN_UNIT, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 5 &&
-                 memcmp(input + tmp_idx, "while", 5) == 0) {
-        if (!add_token(list, TOKEN_WHILE, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 2 && memcmp(input + tmp_idx, "do", 2) == 0) {
-        if (!add_token(list, TOKEN_DO, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 2 && memcmp(input + tmp_idx, "if", 2) == 0) {
-        if (!add_token(list, TOKEN_IF, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 4 &&
-                 memcmp(input + tmp_idx, "then", 4) == 0) {
-        if (!add_token(list, TOKEN_THEN, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 4 &&
-                 memcmp(input + tmp_idx, "else", 4) == 0) {
-        if (!add_token(list, TOKEN_ELSE, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 3 && memcmp(input + tmp_idx, "def", 3) == 0) {
-        if (!add_token(list, TOKEN_DEF, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else if ((i - tmp_idx) == 6 &&
-                 memcmp(input + tmp_idx, "return", 6) == 0) {
-        if (!add_token(list, TOKEN_RETURN, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
-      } else {
-        if (!add_token(list, TOKEN_ID, input + tmp_idx, (i - tmp_idx))) {
-          return 1;
-        }
+        state = STATE_START;
+        break;
       }
-
-      state = STATE_START;
       break;
-    }
 
-    case STATE_STRING_LITERAL: {
-      if (input[i] == '"' && input[i + 1] == '"' && input[i + 2] == '"') {
-        i = i + 3;
-        int tmp_idx = i;
-        int newline_count = 0;
+    case STATE_MLSTRING:
+      switch (input[i]) {
+      case '"':
+        state = STATE_MLSTRING_QUOTE;
+        i++;
+        break;
 
-        while (
-            !(input[i] == '"' && input[i + 1] == '"' && input[i + 2] == '"')) {
-          if (input[i] == '\n') {
-            newline_count++;
-          } else if (input[i] == '\0') {
-            return 1;
-          }
-          i++;
-        }
+      case '\0':
+        return 1;
 
-        size_t source_length = (size_t)(i - tmp_idx);
-        size_t output_length = source_length + newline_count;
-        char *literal = malloc(output_length + 1);
+      default:
+        i++;
+        break;
+      }
+      break;
+
+    // quote inside of a multiple lines string
+    case STATE_MLSTRING_QUOTE:
+      switch (input[i]) {
+      case '"':
+        state = STATE_MLSTRING_TWO_QUOTES;
+        i++;
+        break;
+      default:
+        state = STATE_MLSTRING;
+        break;
+      }
+      break;
+
+    case STATE_MLSTRING_TWO_QUOTES:
+      switch (input[i]) {
+      case '"': {
+        int start = tmp_idx + 2;
+        int end = i - 3;
+
+        char *literal = malloc(2 * (end - start) + 1);
         if (literal == NULL) {
-          return 1;
+          return 99;
         }
 
-        size_t out = 0;
-        for (int j = tmp_idx; j < i; j++) {
+        size_t length = 0;
+        for (int j = start; j <= end; j++) {
           if (input[j] == '\n') {
-            literal[out] = '\\';
-            out++;
-            literal[out] = 'n';
-            out++;
+            literal[length++] = '\\';
+            literal[length++] = 'n';
+
           } else {
-            literal[out] = input[j];
-            out++;
+            literal[length++] = input[j];
           }
         }
 
-        literal[out] = '\0';
-
-        if (!add_token(list, TOKEN_STRING_LIT, literal, out)) {
-          free(literal);
-          return 1;
+        if (!(add_token(list, TOKEN_STRING_LIT, literal, length))) {
+          return 99;
         }
         free(literal);
 
-        i = i + 3;
-
         state = STATE_START;
-      } else if (input[i] == '"') {
         i++;
-        int tmp_idx = i;
+        break;
+      }
+      default:
+        state = STATE_MLSTRING;
+        break;
+      }
+      break;
 
-        while (input[i] != '"') {
-          if (input[i] == '\n' || input[i] == '\0') {
-            return 1;
-          }
-          if (input[i] == '\\') {
-            i++;
-            if (input[i] == '\n' || input[i] == '\0') {
-              return 1;
-            }
-            if (!(input[i] == '\\' || input[i] == '"' || input[i] == 'n' ||
-                  input[i] == 'r' || input[i] == 't')) {
-              return 1;
-            }
-          }
-          i++;
-        }
-
-        if (!add_token(list, TOKEN_STRING_LIT, input + tmp_idx,
-                       (i - tmp_idx))) {
-          return 1;
-        }
-
-        // i++ to again skip a quotation mark
+    case STATE_ZERO:
+      if (input[i] == '.') {
+        state = STATE_DOT;
         i++;
+      } else if (input[i] == 'e' || input[i] == 'E') {
+        state = STATE_E;
+        i++;
+      } else {
+        if (!add_token(list, TOKEN_INT_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
         state = STATE_START;
+      }
+      break;
+
+    case STATE_INT:
+      if (isdigit(input[i])) {
+        i++;
+      } else if (input[i] == '_') {
+        state = STATE_INT_UL;
+        i++;
+      } else if (input[i] == '.') {
+        state = STATE_DOT;
+        i++;
+      } else if (input[i] == 'e' || input[i] == 'E') {
+        state = STATE_E;
+        i++;
+      } else {
+        if (!add_token(list, TOKEN_INT_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+      }
+      break;
+
+    // underlines after digits
+    case STATE_INT_UL:
+      if (isdigit(input[i])) {
+        state = STATE_INT;
+        i++;
       } else {
         return 1;
       }
       break;
-    }
 
-    case STATE_OTHER_SYMBOLS: {
-      if (input[i] == '+') {
-        if (!add_token(list, TOKEN_PLUS, input + i, 1)) {
-          return 1;
-        }
+    case STATE_DOT:
+      if (isdigit(input[i])) {
+        state = STATE_FRAC;
         i++;
-      } else if (input[i] == '-') {
-        if (!add_token(list, TOKEN_MINUS, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '*') {
-        if (!add_token(list, TOKEN_MULTIPLY, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '/') {
-        // check for comments
-        if (input[i + 1] != '/' && input[i + 1] != '*') {
-          if (!add_token(list, TOKEN_DIVIDE, input + i, 1)) {
-            return 1;
-          }
-          i++;
-        } else if (input[i + 1] == '/') {
-          i = i + 2;
-          while (input[i] != '\n' && input[i] != '\0') {
-            i++;
-          }
-        } else if (input[i + 1] == '*') {
-          int levels = 1;
-          int newlns_found = 0;
-          i = i + 2;
-          while (!(input[i] == '*' && input[i + 1] == '/')) {
-            if (input[i] == '\0') {
-              return 1;
-            }
-            if ((input[i] == '/' && input[i + 1] == '*')) {
-              levels++;
-            }
-            if (input[i] == '\n') {
-              newlns_found++;
-            }
-
-            i++;
-          }
-          while (levels != 0 || input[i] == '\0') {
-            if (input[i] == '\0') {
-              return 1;
-            }
-            if ((input[i] == '*' && input[i + 1] == '/')) {
-              levels--;
-            }
-            if (input[i] == '\n') {
-              newlns_found++;
-            }
-            i++;
-          }
-          i = i + 2;
-
-          if (newlns_found > 0) {
-            if (!add_token(list, TOKEN_NEWLINE, input + i, 1)) {
-              return 1;
-            }
-          }
-        }
-      } else if (input[i] == '=' && input[i + 1] == '=') {
-        if (!add_token(list, TOKEN_EQUALS, input + i, 2)) {
-          return 1;
-        }
-        i = i + 2;
-      } else if (input[i] == '!' && input[i + 1] == '=') {
-        if (!add_token(list, TOKEN_NOT_EQUALS, input + i, 2)) {
-          return 1;
-        }
-        i = i + 2;
-      } else if (input[i] == '>' && input[i + 1] == '=') {
-        if (!add_token(list, TOKEN_MORE_OR_EQUALS, input + i, 2)) {
-          return 1;
-        }
-        i = i + 2;
-      } else if (input[i] == '<' && input[i + 1] == '=') {
-        if (!add_token(list, TOKEN_LESS_OR_EQUALS, input + i, 2)) {
-          return 1;
-        }
-        i = i + 2;
-      } else if (input[i] == '=') {
-        if (!add_token(list, TOKEN_ASSIGN, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == ')') {
-        if (!add_token(list, TOKEN_RNDBRKT_R, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '(') {
-        if (!add_token(list, TOKEN_RNDBRKT_L, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == ':') {
-        if (!add_token(list, TOKEN_COLON, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == ';') {
-        if (!add_token(list, TOKEN_SEMICOLON, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == ',') {
-        if (!add_token(list, TOKEN_COMMA, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '@') {
-        if (!add_token(list, TOKEN_AT, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '<') {
-        if (!add_token(list, TOKEN_LESS_THAN, input + i, 1)) {
-          return 1;
-        }
-        i++;
-      } else if (input[i] == '>') {
-        if (!add_token(list, TOKEN_MORE_THAN, input + i, 1)) {
-          return 1;
-        }
-        i++;
-        // Skipping spaces, offset change is detected below
-      } else if (input[i] == ' ') {
-        i++;
-      } else if (input[i] == '\n') {
-        if (!add_token(list, TOKEN_NEWLINE, input + i, 1)) {
-          return 1;
-        }
-        i++;
-
-        // Offset change check is integrated into new line detection
-        int spaces_count = 0;
-        while (isspace(input[i]) && input[i] != '\n') {
-          if (input[i] == ' ') {
-            spaces_count++;
-          } else if (input[i] == '\t') {
-            return 1;
-          }
-          i++;
-        }
-
-        // if line is empty then we skip it not writing its offset
-        if (input[i] != '\n' && input[i] != '\0') {
-
-          if (spaces_count > offsets[offset_width]) {
-            if (offset_width + 1 >= 100) {
-              return 1;
-            }
-
-            offsets[offset_width + 1] = spaces_count;
-            offset_width++;
-            if (!add_token(list, TOKEN_OFFSET_INCREASE, NULL, 0)) {
-              return 1;
-            }
-          } else {
-            while (spaces_count < offsets[offset_width]) {
-              offset_width--;
-
-              if (!add_token(list, TOKEN_OFFSET_DECREASE, NULL, 0)) {
-                return 1;
-              }
-            }
-
-            if (spaces_count != offsets[offset_width]) {
-              return 1;
-            }
-          }
-        }
-
       } else {
         return 1;
       }
-      state = STATE_START;
+      break;
+
+    // digits afer a dot
+    case STATE_FRAC:
+      if (isdigit(input[i])) {
+        i++;
+      } else if (input[i] == '_') {
+        state = STATE_FRAC_UL;
+        i++;
+      } else if (input[i] == 'e' || input[i] == 'E') {
+        state = STATE_E;
+        i++;
+      } else if (input[i] == 'd' || input[i] == 'D') {
+        i++;
+        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+
+      } else {
+        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+      }
+      break;
+
+    case STATE_FRAC_UL:
+      if (isdigit(input[i])) {
+        state = STATE_FRAC;
+        i++;
+      } else {
+        return 1;
+      }
+      break;
+
+    // exponent
+    case STATE_E:
+      if (isdigit(input[i])) {
+        state = STATE_E_DIGITS;
+        i++;
+      } else if (input[i] == '+' || input[i] == '-') {
+        state = STATE_ESIGN;
+        i++;
+      } else {
+        return 1;
+      }
+      break;
+
+    // + or - after exponent
+    case STATE_ESIGN:
+      if (isdigit(input[i])) {
+        state = STATE_E_DIGITS;
+        i++;
+      } else {
+        return 1;
+      }
+      break;
+
+    case STATE_E_DIGITS:
+      if (isdigit(input[i])) {
+        i++;
+      } else if (input[i] == '_') {
+        state = STATE_E_DIGITS_UL;
+        i++;
+      } else if (input[i] == 'd' || input[i] == 'D') {
+        i++;
+        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+      } else {
+        if (!add_token(list, TOKEN_DOUBLE_LIT, input + tmp_idx, i - tmp_idx)) {
+          return 99;
+        }
+        state = STATE_START;
+      }
+      break;
+
+    case STATE_E_DIGITS_UL:
+      if (isdigit(input[i])) {
+        state = STATE_E_DIGITS;
+        i++;
+      } else {
+        return 1;
+      }
+      break;
+
+    default:
       break;
     }
-    }
-  }
-  // puts needed offset tokens if last line had an offset
-  while (offset_width > 0) {
-    if (!add_token(list, TOKEN_OFFSET_DECREASE, NULL, 0)) {
-      return 1;
-    }
-    offset_width--;
   }
   return 0;
 }
