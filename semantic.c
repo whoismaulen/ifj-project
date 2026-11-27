@@ -13,7 +13,7 @@
 #include "common.h"
 #include "semantic.h"
 #include "symtable.h"
-
+// Print a semantic error message to stderr and return the error code
 static int sem_error(int code, const char *msg, const char *name) {
     if (name != NULL) {
         fprintf(stderr, "Semantic error %d: %s (%s)\n", code, msg, name);
@@ -22,6 +22,7 @@ static int sem_error(int code, const char *msg, const char *name) {
     }
     return code;
 }
+// Convert parser type enum to DataType
 static DataType get_data_type(DeclaredType decl) {
     if (decl == DECL_TYPE_INT) {
         return TYPE_INT;
@@ -34,18 +35,22 @@ static DataType get_data_type(DeclaredType decl) {
     }
     return TYPE_UNKNOWN;
 }
+// Check if types match for assignment
 int check_assignment(DataType variable_type, DataType expression_type, bool is_val) {
+    // Can't reassign val variables
     if (is_val) {
         return 7;
     }
     if (variable_type == expression_type) {
         return 0;
     }
+    // Int can be implicitly converted to Double
     if (variable_type == TYPE_DOUBLE && expression_type == TYPE_INT) {
         return 0;
     }
     return 6;
 }
+// Check types for math operators and string +
 int check_binary(DataType left, TokenType op, DataType right, DataType *result) {
     if (op != TOKEN_PLUS && op != TOKEN_MINUS && op != TOKEN_MULTIPLY && op != TOKEN_DIVIDE) {
         return 6;
@@ -67,6 +72,7 @@ int check_binary(DataType left, TokenType op, DataType right, DataType *result) 
     }
     return 6;
 }
+// Check types for comparison operators (==, !=,<,>,..)
 static int check_logic(DataType left, TokenType op, DataType right, DataType *result) {
     if (op != TOKEN_EQUALS && op != TOKEN_NOT_EQUALS && op != TOKEN_LESS_THAN &&
         op != TOKEN_LESS_OR_EQUALS && op != TOKEN_MORE_THAN && op != TOKEN_MORE_OR_EQUALS) {
@@ -89,6 +95,7 @@ static int check_logic(DataType left, TokenType op, DataType right, DataType *re
 static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_type);
 static int check_block(const StatementsSequence *seq, SymTable *table, DataType ret_type,
                        bool in_func, bool *has_ret);
+// Check built-in functions (print, readLine, substr...)
 static int check_builtins(const FunctionCall *call, SymTable *table, DataType *out_type,
                           bool *found) {
     *found = true;
@@ -228,6 +235,7 @@ static int check_builtins(const FunctionCall *call, SymTable *table, DataType *o
     *found = false;
     return 0;
 }
+// Check function call (built-in or user-defined)
 static int evaluate_call(const FunctionCall *call, SymTable *symtable, DataType *out_type) {
     if (call == NULL || call->name == NULL) {
         return 99;
@@ -257,6 +265,7 @@ static int evaluate_call(const FunctionCall *call, SymTable *symtable, DataType 
     *out_type = fn->return_type;
     return 0;
 }
+// Figure out the data type of an expression
 static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_type) {
     if (node == NULL) {
         return 99;
@@ -332,6 +341,7 @@ static int evaluate_ast(const AstValue *node, SymTable *symtable, DataType *out_
     }
     return 99;
 }
+// Check all statements inside a block
 static int check_block(const StatementsSequence *seq, SymTable *table, DataType ret_type,
                        bool in_func, bool *has_ret) {
     if (seq == NULL) {
@@ -340,6 +350,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
     for (size_t i = 0; i < seq->count; i++) {
         Statement stmt = seq->statements[i];
         if (stmt.type == STATEMENT_DECLARATION) {
+            // Variable declaration
             DataType expr_type;
             int err = evaluate_ast(stmt.structur.declaration.value, table, &expr_type);
             if (err != 0) {
@@ -368,6 +379,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                                  stmt.structur.declaration.name);
             }
         } else if (stmt.type == STATEMENT_ASSIGNMENT) {
+            // Variable assignment
             SymbolData *sym = symtable_lookup_recursive(table, stmt.structur.assign.name);
             if (sym == NULL || sym->is_function) {
                 return sem_error(3, "Undeclared variable", stmt.structur.assign.name);
@@ -382,6 +394,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                 return sem_error(err, "Invalid assignment", stmt.structur.assign.name);
             }
         } else if (stmt.type == STATEMENT_WHILE) {
+            // While loop (new local scope for body)
             DataType cond_type;
             int err = evaluate_ast(stmt.structur.while_loop.condition, table, &cond_type);
             if (err != 0) {
@@ -400,6 +413,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
                 return err;
             }
         } else if (stmt.type == STATEMENT_IF_ELSE) {
+            // If-else branches (separate scopes, both must return for has_ret)
             DataType cond_type;
             int err = evaluate_ast(stmt.structur.if_else.condition, table, &cond_type);
             if (err != 0) {
@@ -472,6 +486,7 @@ static int check_block(const StatementsSequence *seq, SymTable *table, DataType 
     }
     return 0;
 }
+// Main semantic analysis function (runs in two passes)
 int semantic_analyze(const StatementsSequence *ast) {
     if (ast == NULL) {
         return 0;
@@ -480,6 +495,7 @@ int semantic_analyze(const StatementsSequence *ast) {
     if (global_table == NULL) {
         return 99;
     }
+    // First pass: register all functions in global table and check @main
     bool has_main = false;
     for (size_t i = 0; i < ast->count; i++) {
         Statement stmt = ast->statements[i];
@@ -533,6 +549,7 @@ int semantic_analyze(const StatementsSequence *ast) {
         symtable_free(global_table);
         return sem_error(3, "Missing @main function", NULL);
     }
+    // Second pass: check bodies of all functions
     for (size_t i = 0; i < ast->count; i++) {
         Statement stmt = ast->statements[i];
         if (stmt.type == STATEMENT_FUNCTION_DEFINITION) {
@@ -542,6 +559,7 @@ int semantic_analyze(const StatementsSequence *ast) {
                 symtable_free(global_table);
                 return 99;
             }
+            // Add function parameters to local scope
             for (size_t p = 0; p < def.parameters.count; p++) {
                 FunctionParameter param = def.parameters.items[p];
                 SymbolData *p_sym =
