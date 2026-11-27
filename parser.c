@@ -463,7 +463,7 @@ AstValue *form_operator_value(ValueType type, TokenType op, AstValue *left,
   }
 
   node->type = type;
-  node->operator = op;
+  node->operator= op;
   node->left = left;
   node->right = right;
   return node;
