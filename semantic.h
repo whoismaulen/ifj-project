@@ -1,8 +1,8 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: semantic.h
-    Popis: Sémanticky analizátor
-    Autor: Polina Datsyk (xdatsyp00)
+    Project: Implementation of the IFJ26 imperative language compiler
+    File: semantic.h
+    Description: Semantic analyzer interface and declarations
+    Author: Polina Datsyk (xdatsyp00)
 */
 
 #ifndef SEMANTIC_H
