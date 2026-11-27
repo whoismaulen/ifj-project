@@ -11,16 +11,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-size_t label_count = 0;
-size_t var_id = 0;
-char *main_name = NULL;
-SymTable *current_scope = NULL;
-SymTable *global_functs = NULL;
-DeclaredType curr_return_type = DECL_TYPE_NOT_SPECIFIED;
+size_t label_count = 0;         // counter for unique labels
+size_t var_id = 0;              // counter for unique variable names (name$N)
+char *main_name = NULL;         // name of the function marked with @main
+SymTable *current_scope = NULL; // inner scope: source name => name$N
+SymTable *global_functs = NULL; // signatures of all user functions
+DeclaredType curr_return_type =
+    DECL_TYPE_NOT_SPECIFIED; // return type of the function being generated
 
 void generate_sequence(StatementsSequence *seq);
 DataType generate_expression(AstValue *value);
 
+// Convert declared type from AST to symtable data type
 DataType decl_to_data_type(DeclaredType dt) {
   switch (dt) {
   case DECL_TYPE_INT:
@@ -36,7 +38,8 @@ DataType decl_to_data_type(DeclaredType dt) {
   }
 }
 
-// Function to print escaped characters in a string
+// Function to print escaped characters in a string (\n \r \t \" \\ and chars)
+// with code 0-32, '#', '\' are printed as \xyz
 void print_escaped(char *str) {
   if (str == NULL)
     return;
@@ -78,7 +81,8 @@ void print_escaped(char *str) {
   }
 }
 
-// Function to register all functions for recursion and calls before declaration
+// Function to register signatures of all functions into global_functs before
+// generating so recursion and calls before declaration work
 void register_functions(StatementsSequence *ast) {
   if (ast == NULL)
     return;
@@ -108,7 +112,9 @@ void register_functions(StatementsSequence *ast) {
   }
 }
 
-// Function to declare variables at the beginning of the program
+// Function to declare all local variables at the start of the function
+// so DEFVAR is never repeated in a loop
+// Renames each variable to name$N in AST and frees the old name
 void declare_vars(StatementsSequence *seq) {
   if (seq == NULL)
     return;
@@ -134,6 +140,7 @@ void declare_vars(StatementsSequence *seq) {
 }
 
 // Generate function call and handle built-in functions
+// Leaves the result on the data stack and returns its type
 DataType generate_function_call(FunctionCall *call) {
   if (call == NULL || call->name == NULL)
     return TYPE_UNKNOWN;
@@ -258,8 +265,8 @@ DataType generate_function_call(FunctionCall *call) {
     return TYPE_INT;
   }
 
-  // substr(value: String, start: Int, end: Int): String (40)
-  if (strcmp(call->name, "substr") == 0 && call->arguments.count >= 3) {
+  // subStr(value: String, start: Int, end: Int): String (40)
+  if (strcmp(call->name, "subStr") == 0 && call->arguments.count >= 3) {
     size_t id = label_count++;
     generate_expression(call->arguments.items[0]);
     generate_expression(call->arguments.items[1]);
@@ -273,6 +280,10 @@ DataType generate_function_call(FunctionCall *call) {
            id);
     printf("GT GF@%%tmp4 GF@%%tmp2 GF@%%tmp3\nJUMPIFEQ $sub_err_%zu GF@%%tmp4 "
            "bool@true\n",
+           id);
+    printf("STRLEN GF@%%tmp4 GF@%%tmp1\n");
+    printf("LT GF@%%tmp4 GF@%%tmp2 GF@%%tmp4\nJUMPIFEQ $sub_err_%zu GF@%%tmp4 "
+           "bool@false\n",
            id);
     printf("STRLEN GF@%%tmp4 GF@%%tmp1\n");
     printf("GT GF@%%tmp4 GF@%%tmp3 GF@%%tmp4\nJUMPIFEQ $sub_err_%zu GF@%%tmp4 "
@@ -308,7 +319,8 @@ DataType generate_function_call(FunctionCall *call) {
   return func_sym ? func_sym->return_type : TYPE_UNKNOWN;
 }
 
-// Generate expressions using the stack
+// Generate expressions using stack instructions
+// Leaves the result on the data stack and returns its static type
 DataType generate_expression(AstValue *value) {
   if (value == NULL)
     return TYPE_UNKNOWN;
@@ -430,6 +442,8 @@ DataType generate_expression(AstValue *value) {
   }
 }
 
+// Generate one statement (the data stack stays balanced)
+// (except return, which leaves return value before RETURN)
 void generate_statement(Statement *stmt) {
   if (stmt == NULL)
     return;
@@ -611,6 +625,7 @@ void generate_statement(Statement *stmt) {
   }
 }
 
+// Function to generate block of statements in a new nested scope
 void generate_sequence(StatementsSequence *seq) {
   if (seq == NULL)
     return;
@@ -630,6 +645,8 @@ void generate_sequence(StatementsSequence *seq) {
   }
 }
 
+// Function to print IFJcode26 program for the AST to stdout (header, all
+// functions, then call of @main and EXIT 0)
 void generate_code(StatementsSequence *ast) {
   if (ast == NULL)
     return;
