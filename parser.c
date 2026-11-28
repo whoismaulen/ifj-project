@@ -1,16 +1,15 @@
 /*
-    Název projektu: Implementace překladače imperativního jazyka IFJ26
-    Soubor: parser.c
-    Popis: Syntaktický analyzátor
-    Autor: Dmytro Yefimets (xyefimd00)
+    Project name: Implementation of a compiler for the imperative language IFJ26
+    File: parser.c
+    Description: Syntax analyzer
+    Author: Dmytro Yefimets (xyefimd00)
 */
 
+#include "common.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "common.h"
 
 // HELPERS
 
@@ -31,7 +30,8 @@ char *copy_text(char *text) {
 TokenType get_ttype(TokensPointer *p) { return p->tokens->items[p->pos].type; }
 
 // quick check if token type matches what's excpected, includes one position
-// shift usually used to just check pressence of a token like = in declaration
+// shift usually used to just check pressence of a token, like = in declaration
+// etc.
 int token_type_check(TokensPointer *p, TokenType type) {
   if (get_ttype(p) != type) {
     return 0;
@@ -284,7 +284,12 @@ bool parse_function_call(TokensPointer *p, FunctionCall *call) {
   return true;
 }
 
-// numbers in multiple comments below are priority from the task
+// numbers in multiple comments below are priority from the task:
+// 1 unary -+
+// 2 */
+// 3 binary -+
+// 4 >, <, >=, <=
+// 5 ==, !=
 
 typedef enum {
   PS_UNARY,   // 1
@@ -447,6 +452,7 @@ PrecSymbol classify_token(TokensPointer *p, bool is_prev_operand, int depth) {
   }
 }
 
+// AstValue from two values and an operator to put between them
 AstValue *form_operator_value(ValueType type, TokenType op, AstValue *left,
                               AstValue *right) {
   AstValue *node = calloc(1, sizeof(*node));
@@ -463,6 +469,7 @@ AstValue *form_operator_value(ValueType type, TokenType op, AstValue *left,
   return node;
 }
 
+// Parses single value(no operators) AstValue
 AstValue *form_value(TokensPointer *p) {
   TokenType type = get_ttype(p);
 
@@ -658,6 +665,7 @@ bool expr_reduce(ExprStack *st) {
   return true;
 }
 
+// main expressions function
 AstValue *parse_expression(TokensPointer *p) {
   ExprStack st = {0};
   AstValue *result = NULL;
@@ -848,30 +856,7 @@ bool parse_function_definition(TokensPointer *p, Statement *statement,
       return false;
     }
 
-    FunctionParameter parameter = {0};
-    parameter.name = copy_text(p->tokens->items[p->pos].lexeme);
-    p->pos++;
-    if (parameter.name == NULL || !token_type_check(p, TOKEN_COLON)) {
-      free(parameter.name);
-      free_function_definition(&function);
-      return false;
-    }
-
-    parameter.type = convert_declared_type(get_ttype(p));
-    if (parameter.type == DECL_TYPE_NOT_SPECIFIED) {
-      free(parameter.name);
-      free_function_definition(&function);
-      return false;
-    }
-
-    p->pos++;
-    if (!add_parameter(&function.parameters, parameter)) {
-      free(parameter.name);
-      free_function_definition(&function);
-      return false;
-    }
-
-    while (token_type_check(p, TOKEN_COMMA)) {
+    while (1) {
       if (get_ttype(p) != TOKEN_ID) {
         free_function_definition(&function);
         return false;
@@ -898,6 +883,10 @@ bool parse_function_definition(TokensPointer *p, Statement *statement,
         free(parameter.name);
         free_function_definition(&function);
         return false;
+      }
+
+      if (!token_type_check(p, TOKEN_COMMA)) {
+        break;
       }
     }
   }
@@ -1143,6 +1132,7 @@ bool parse_block(TokensPointer *p, StatementsSequence *block) {
   return true;
 }
 
+// main function
 int parser(TokenList *tokens, StatementsSequence *ast) {
   if (tokens == NULL || ast == NULL) {
     return 2;
